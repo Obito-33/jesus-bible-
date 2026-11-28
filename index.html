@@ -1,110 +1,225 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f5f0df">
-  <title>Still With Jesus | Bible Virtual 3D</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Still With Jesus | Bible Experience</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="index.html">
-      <span class="brand-cross">✝</span>
-      <span>Still With Jesus<small>BIBLE VIRTUAL WORLD</small></span>
-    </a>
-    <div class="top-actions">
-      <span class="world-status"><i></i> VIRTUAL WORLD</span>
-      <button id="soundBtn" class="small-btn" type="button">Sound: Off</button>
+<header class="header">
+  <a class="brand" href="#home"><span class="cross">✝</span><span>Still With Jesus<small>A PLACE FOR FAITH & PEACE</small></span></a>
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#bible">Read Bible</a>
+    <a href="#world">3D World</a>
+    <a href="#stories">Stories</a>
+  </nav>
+  <button class="menu-btn" id="menuBtn">☰</button>
+</header>
+
+<main id="home">
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">A MOMENT WITH GOD</span>
+      <h1>Be still, and know<br>that <em>I am God.</em></h1>
+      <p>A peaceful place to read the Bible, explore its world and spend a moment with Jesus.</p>
+      <div class="hero-actions">
+        <a class="primary-btn" href="#bible">Open the Bible</a>
+        <a class="secondary-btn" href="#world">Explore 3D World</a>
+      </div>
     </div>
-  </header>
+    <div class="hero-art">
+      <div class="sun"></div>
+      <div class="hero-hill hill-one"></div>
+      <div class="hero-hill hill-two"></div>
+      <div class="hero-cross">✝</div>
+      <div class="hero-quote">“The Lord is my shepherd”<small>PSALM 23:1</small></div>
+    </div>
+  </section>
 
-  <main>
-    <section class="intro">
-      <p class="eyebrow">WALK THROUGH THE BIBLE</p>
-      <h1>Explore the <em>Holy Land</em></h1>
-      <p class="intro-text">Discover the places, stories and teachings of the Bible in an interactive 3D world.</p>
-    </section>
+  <section class="daily section" id="daily">
+    <div>
+      <span class="eyebrow">YOUR DAILY VERSE</span>
+      <h2>A word of hope for today</h2>
+      <p class="daily-verse" id="dailyVerse">The Lord is my shepherd; I shall not want.</p>
+      <p class="reference" id="dailyReference">Psalm 23:1 · KJV</p>
+      <button class="text-btn" id="newVerse">Show another verse ↗</button>
+    </div>
+    <div class="daily-symbol">✝</div>
+  </section>
 
-    <section class="world-layout">
-      <div class="world-frame">
-        <div id="world">
-          <div id="loading">Preparing your Bible world…</div>
-        </div>
+  <section class="section" id="bible">
+    <div class="section-heading">
+      <span class="eyebrow">THE WORD OF GOD</span>
+      <h2>Open your Bible</h2>
+      <p>Choose a translation, book and chapter. Turn the pages as you read.</p>
+    </div>
 
-        <div class="world-heading">
-          <span class="live-dot"></span>
-          <span id="currentPlace">The Holy Land</span>
-        </div>
-
-        <div class="world-help">
-          <span>PC: WASD / Arrow keys to move</span>
-          <span>Drag to look around</span>
-        </div>
-
-        <div class="mobile-controls" aria-label="Movement controls">
-          <button data-move="forward" aria-label="Move forward">▲</button>
-          <div>
-            <button data-move="left" aria-label="Move left">◀</button>
-            <button data-move="backward" aria-label="Move backward">▼</button>
-            <button data-move="right" aria-label="Move right">▶</button>
-          </div>
-        </div>
-
-        <button id="resetBtn" class="reset-btn" type="button">↺ Reset view</button>
+    <div class="reader-layout">
+      <div class="reader-controls">
+        <label>Translation
+          <select id="translationSelect"><option value="engwebp">English · World English Bible</option></select>
+        </label>
+        <label>Book
+          <select id="bookSelect"><option value="GEN">Genesis</option></select>
+        </label>
+        <label>Chapter
+          <select id="chapterSelect"><option value="1">1</option></select>
+        </label>
+        <button class="primary-btn full" id="loadChapter">Open chapter</button>
+        <p class="small-note" id="readerStatus">Loading available Bible translations…</p>
       </div>
 
-      <aside class="side-panel">
-        <p class="eyebrow">YOUR JOURNEY</p>
-        <h2>Biblical Places</h2>
-        <p class="panel-description">Choose a destination to explore.</p>
-
-        <div class="place-list">
-          <button class="place-card active" data-place="jerusalem">
-            <span class="place-icon">🏛️</span>
-            <span><strong>Jerusalem</strong><small>The Holy City</small></span>
-            <span class="chevron">›</span>
-          </button>
-          <button class="place-card" data-place="bethlehem">
-            <span class="place-icon">⭐</span>
-            <span><strong>Bethlehem</strong><small>Birthplace of Jesus</small></span>
-            <span class="chevron">›</span>
-          </button>
-          <button class="place-card" data-place="galilee">
-            <span class="place-icon">🌊</span>
-            <span><strong>Sea of Galilee</strong><small>Where Jesus taught</small></span>
-            <span class="chevron">›</span>
-          </button>
-          <button class="place-card" data-place="gethsemane">
-            <span class="place-icon">🌿</span>
-            <span><strong>Gethsemane</strong><small>The Garden of Prayer</small></span>
-            <span class="chevron">›</span>
-          </button>
+      <div class="book-stage">
+        <div class="book-topline">
+          <span id="bookHeading">GENESIS · CHAPTER 1</span>
+          <span class="book-status">HOLY SCRIPTURE</span>
         </div>
-
-        <div class="verse-card">
-          <p class="eyebrow">A WORD FOR YOU</p>
-          <h3 id="verseTitle">The Lord is my shepherd</h3>
-          <p id="verseText">The Lord is my shepherd; I shall not want.</p>
-          <span id="verseReference">Psalm 23:1 · KJV</span>
+        <div class="book" id="book">
+          <div class="book-spine"></div>
+          <article class="book-page left-page">
+            <div class="page-content">
+              <span class="page-kicker">STILL WITH JESUS</span>
+              <h3 id="pageLeftTitle">The Word of God</h3>
+              <div id="pageLeftText">Choose a Bible chapter to begin reading.</div>
+            </div>
+            <span class="page-number" id="leftNumber">1</span>
+          </article>
+          <article class="book-page right-page" id="rightPage">
+            <div class="page-content">
+              <span class="page-kicker">HOLY BIBLE</span>
+              <h3 id="pageRightTitle">In the beginning</h3>
+              <div id="pageRightText">Your Bible reading will appear here.</div>
+            </div>
+            <span class="page-number" id="rightNumber">2</span>
+          </article>
+          <div class="page-flip" id="pageFlip">
+            <div class="flip-front"></div>
+            <div class="flip-back"></div>
+          </div>
         </div>
-      </aside>
-    </section>
+        <div class="book-controls">
+          <button class="secondary-btn" id="previousPage">← Previous</button>
+          <span id="pageCounter">Page 1</span>
+          <button class="primary-btn" id="nextPage">Next →</button>
+        </div>
+        <div class="reading-actions">
+          <button class="secondary-btn" id="listenBtn">▶ Listen</button>
+          <button class="secondary-btn" id="stopListen">■ Stop</button>
+          <select id="voiceSelect" aria-label="Voice language">
+            <option value="en-US">English voice</option>
+            <option value="ta-IN">Tamil voice</option>
+          </select>
+        </div>
+      </div>
+    </div>
 
-    <section class="story-section">
-      <p class="eyebrow">DISCOVER THE SCRIPTURE</p>
-      <h2 id="storyTitle">Welcome to Jerusalem</h2>
-      <p id="storyText">Explore the city that holds an important place in the story of Jesus. Walk through this 3D landscape and discover the Bible one place at a time.</p>
-    </section>
+    <div class="tamil-box">
+      <span class="eyebrow">TAMIL BIBLE UNDERSTANDING</span>
+      <h3>Understand the Word in Tamil</h3>
+      <div class="tamil-tabs">
+        <button class="active" data-tab="original">Original Tamil</button>
+        <button data-tab="modern">Modern Tamil</button>
+        <button data-tab="explanation">Detailed Explanation</button>
+      </div>
+      <div class="tamil-content" id="tamilContent">
+        Select a Tamil Bible translation to read its original Tamil text. Modern explanations are shown separately when available.
+      </div>
+      <button class="text-btn" id="listenTamil">🔊 Listen in Tamil</button>
+    </div>
+  </section>
 
-    <footer>
-      <span>✝ Still With Jesus</span>
-      <span>Made for faith, peace and discovery.</span>
-    </footer>
-  </main>
+  <section class="world-section" id="world">
+    <div class="section-heading">
+      <span class="eyebrow">WALK THROUGH SCRIPTURE</span>
+      <h2>Explore the Bible World</h2>
+      <p>Discover biblical places in an interactive 3D landscape.</p>
+    </div>
+    <div class="world-layout">
+      <div class="world-window">
+        <div id="world3d"></div>
+        <div class="world-label"><span class="live-dot"></span><span id="worldPlace">The Holy Land</span></div>
+        <div class="world-instructions">Drag to look · WASD or touch controls to move</div>
+        <div class="world-controls">
+          <button data-move="forward">▲</button>
+          <div><button data-move="left">◀</button><button data-move="backward">▼</button><button data-move="right">▶</button></div>
+        </div>
+      </div>
+      <div class="world-details">
+        <span class="eyebrow">CHOOSE A PLACE</span>
+        <div class="destination-list">
+          <button class="destination active" data-destination="jerusalem">🏛️ <span><b>Jerusalem</b><small>The Holy City</small></span></button>
+          <button class="destination" data-destination="bethlehem">⭐ <span><b>Bethlehem</b><small>Birthplace of Jesus</small></span></button>
+          <button class="destination" data-destination="galilee">🌊 <span><b>Sea of Galilee</b><small>Where Jesus taught</small></span></button>
+          <button class="destination" data-destination="gethsemane">🌿 <span><b>Gethsemane</b><small>The Garden of Prayer</small></span></button>
+        </div>
+        <h3 id="placeTitle">Jerusalem</h3>
+        <p id="placeDescription">Explore the city that holds an important place in the story of Jesus.</p>
+        <p class="place-verse" id="placeVerse">“Pray for the peace of Jerusalem.” — Psalm 122:6</p>
+      </div>
+    </div>
+  </section>
 
-  <script type="module" src="script.js"></script>
+  <section class="section stories-section" id="stories">
+    <div class="section-heading">
+      <span class="eyebrow">BIBLE STORIES</span>
+      <h2>Stories of Faith</h2>
+      <p>Explore the lives and lessons of people in the Bible.</p>
+    </div>
+    <div class="story-grid">
+      <button class="story-card" data-story="jesus">
+        <div class="story-art art-jesus"><span>✝</span></div>
+        <span class="story-meta">NEW TESTAMENT</span>
+        <h3>The Life of Jesus</h3><p>Love, miracles, sacrifice and hope.</p>
+      </button>
+      <button class="story-card" data-story="moses">
+        <div class="story-art art-moses"><span>🌊</span></div>
+        <span class="story-meta">OLD TESTAMENT</span>
+        <h3>Moses and the Red Sea</h3><p>Faith through an impossible journey.</p>
+      </button>
+      <button class="story-card" data-story="noah">
+        <div class="story-art art-noah"><span>🕊️</span></div>
+        <span class="story-meta">OLD TESTAMENT</span>
+        <h3>Noah's Ark</h3><p>Trust, obedience and a new beginning.</p>
+      </button>
+      <button class="story-card" data-story="david">
+        <div class="story-art art-david"><span>🪨</span></div>
+        <span class="story-meta">OLD TESTAMENT</span>
+        <h3>David and Goliath</h3><p>Courage and faith in God.</p>
+      </button>
+    </div>
+    <div class="story-viewer" id="storyViewer">
+      <button class="close-story" id="closeStory">✕</button>
+      <div class="story-scene" id="storyScene"><span>✝</span></div>
+      <div>
+        <span class="eyebrow">BIBLE STORY</span>
+        <h3 id="storyName">The Life of Jesus</h3>
+        <p id="storyDescription">Discover the story.</p>
+        <p class="place-verse" id="storyReference"></p>
+        <button class="secondary-btn" id="storyListen">▶ Listen to story</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="closing-cross">✝</div>
+    <h2>Stay close to the Word.</h2>
+    <p>May your heart find peace, strength and hope every day.</p>
+    <a href="#bible" class="primary-btn">Read the Bible again</a>
+  </section>
+</main>
+
+<footer>
+  <span>✝ Still With Jesus</span>
+  <span>Faith · Peace · Hope</span>
+  <span>© <span id="year"></span> Still With Jesus</span>
+</footer>
+
+<script type="module" src="script.js"></script>
 </body>
 </html>
