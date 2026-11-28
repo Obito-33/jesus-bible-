@@ -1,108 +1,110 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f4ec">
-  <meta name="description" content="Still With Jesus — a peaceful place to read, listen to and reflect on the Bible.">
-  <title>Still With Jesus | Daily Verse & Bible</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f0df">
+  <title>Still With Jesus | Bible Virtual 3D</title>
   <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
-    <a class="brand" href="#home" aria-label="Still With Jesus home"><span class="brand-cross">✝</span><span>STILL <b>WITH</b> JESUS</span></a>
-    <nav><a href="#daily">Daily Verse</a><a href="#reader">Read Bible</a></nav>
-    <label class="language-top">Language
-      <select id="languageSelect" aria-label="Choose Bible language"><option value="">Loading languages…</option></select>
-    </label>
+    <a class="brand" href="index.html">
+      <span class="brand-cross">✝</span>
+      <span>Still With Jesus<small>BIBLE VIRTUAL WORLD</small></span>
+    </a>
+    <div class="top-actions">
+      <span class="world-status"><i></i> VIRTUAL WORLD</span>
+      <button id="soundBtn" class="small-btn" type="button">Sound: Off</button>
+    </div>
   </header>
 
-  <main id="home">
-    <section class="hero">
-      <div class="hero-glow"></div>
-      <p class="eyebrow">A QUIET MOMENT WITH GOD</p>
-      <h1>Be still. Breathe.<br><em>Stay with Jesus.</em></h1>
-      <p class="hero-copy">A peaceful place to read His Word, listen, and find a little light for today.</p>
-      <a class="primary-button" href="#daily">Discover today's verse <span>→</span></a>
-      <div class="hero-cross" aria-hidden="true">✝</div>
-      <p class="touch-hint">Touch anywhere to release a little joy ✦</p>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">WALK THROUGH THE BIBLE</p>
+      <h1>Explore the <em>Holy Land</em></h1>
+      <p class="intro-text">Discover the places, stories and teachings of the Bible in an interactive 3D world.</p>
     </section>
 
-    <section class="section daily-section" id="daily">
-      <div class="section-heading"><p class="eyebrow">YOUR MOMENT OF GRACE</p><h2>Daily Verse</h2><p>Choose your name, date and language to find a verse for your day.</p></div>
-      <div class="panel daily-panel">
-        <div class="form-grid">
-          <label>Your name<input id="visitorName" type="text" maxlength="60" placeholder="Enter your name"></label>
-          <label>Select date<input id="verseDate" type="date"></label>
+    <section class="world-layout">
+      <div class="world-frame">
+        <div id="world">
+          <div id="loading">Preparing your Bible world…</div>
         </div>
-        <button class="primary-button full" id="getVerseBtn">Get My Daily Verse <span>✦</span></button>
-        <p class="status" id="sourceStatus" role="status" aria-live="polite">Connecting to the Bible library…</p>
-        <article class="verse-card" id="dailyResult" hidden>
-          <p class="verse-greeting" id="greetingText"></p>
-          <p class="verse-label">A VERSE FOR YOUR DAY</p>
-          <blockquote id="verseText"></blockquote>
-          <p class="verse-reference" id="verseReference"></p>
-          <div class="listen-settings">
-            <label>Listen in which language?
-              <select id="dailyVoiceLanguage"><option value="">Loading device voices…</option></select>
-            </label>
-            <div class="button-row">
-              <button class="soft-button" id="dailyListenBtn">▶ Listen</button>
-              <button class="soft-button" id="dailyStopBtn">■ Stop</button>
-              <button class="soft-button" id="dailyExplainBtn">✧ Explain</button>
-            </div>
+
+        <div class="world-heading">
+          <span class="live-dot"></span>
+          <span id="currentPlace">The Holy Land</span>
+        </div>
+
+        <div class="world-help">
+          <span>PC: WASD / Arrow keys to move</span>
+          <span>Drag to look around</span>
+        </div>
+
+        <div class="mobile-controls" aria-label="Movement controls">
+          <button data-move="forward" aria-label="Move forward">▲</button>
+          <div>
+            <button data-move="left" aria-label="Move left">◀</button>
+            <button data-move="backward" aria-label="Move backward">▼</button>
+            <button data-move="right" aria-label="Move right">▶</button>
           </div>
-          <div class="explain-area" id="dailyExplanation" hidden></div>
-        </article>
+        </div>
+
+        <button id="resetBtn" class="reset-btn" type="button">↺ Reset view</button>
       </div>
+
+      <aside class="side-panel">
+        <p class="eyebrow">YOUR JOURNEY</p>
+        <h2>Biblical Places</h2>
+        <p class="panel-description">Choose a destination to explore.</p>
+
+        <div class="place-list">
+          <button class="place-card active" data-place="jerusalem">
+            <span class="place-icon">🏛️</span>
+            <span><strong>Jerusalem</strong><small>The Holy City</small></span>
+            <span class="chevron">›</span>
+          </button>
+          <button class="place-card" data-place="bethlehem">
+            <span class="place-icon">⭐</span>
+            <span><strong>Bethlehem</strong><small>Birthplace of Jesus</small></span>
+            <span class="chevron">›</span>
+          </button>
+          <button class="place-card" data-place="galilee">
+            <span class="place-icon">🌊</span>
+            <span><strong>Sea of Galilee</strong><small>Where Jesus taught</small></span>
+            <span class="chevron">›</span>
+          </button>
+          <button class="place-card" data-place="gethsemane">
+            <span class="place-icon">🌿</span>
+            <span><strong>Gethsemane</strong><small>The Garden of Prayer</small></span>
+            <span class="chevron">›</span>
+          </button>
+        </div>
+
+        <div class="verse-card">
+          <p class="eyebrow">A WORD FOR YOU</p>
+          <h3 id="verseTitle">The Lord is my shepherd</h3>
+          <p id="verseText">The Lord is my shepherd; I shall not want.</p>
+          <span id="verseReference">Psalm 23:1 · KJV</span>
+        </div>
+      </aside>
     </section>
 
-    <section class="section reader-section" id="reader">
-      <div class="section-heading"><p class="eyebrow">OPEN THE WORD</p><h2>Read the Bible</h2><p>Explore the books and chapters available in your chosen translation.</p></div>
-      <div class="panel reader-panel">
-        <div class="reader-controls">
-          <label>Bible translation<select id="translationSelect"><option value="">Loading translations…</option></select></label>
-          <label>Book<select id="bookSelect" disabled><option value="">Choose a book</option></select></label>
-          <label>Chapter<select id="chapterSelect" disabled><option value="">Chapter</option></select></label>
-        </div>
-        <div class="reader-toolbar">
-          <div class="mode-switch" role="group" aria-label="Explanation style">
-            <button class="mode-button active" data-mode="modern">Modern explanation</button>
-            <button class="mode-button" data-mode="traditional">Traditional explanation</button>
-            <button class="mode-button" data-mode="both">Both explanations</button>
-          </div>
-          <div class="reader-audio-settings">
-            <label>Listen voice language
-              <select id="readerVoiceLanguage"><option value="">Loading device voices…</option></select>
-            </label>
-            <label>Audio type
-              <select id="readerAudioMode">
-                <option value="device">Device voice</option>
-                <option value="recorded">Bible recording (when available)</option>
-              </select>
-            </label>
-            <div class="button-row">
-              <button class="soft-button" id="readListenBtn">▶ Listen</button>
-              <button class="soft-button" id="stopListenBtn">■ Stop</button>
-            </div>
-          </div>
-        </div>
-        <p class="status" id="readerStatus" role="status" aria-live="polite">Choose a translation, book and chapter. Modern and traditional buttons show study reflections; the Bible wording itself comes from the selected translation.</p>
-        <div class="chapter-content" id="chapterContent"><div class="empty-state"><span>✝</span><p>Your reading journey begins here.</p></div></div>
-      </div>
+    <section class="story-section">
+      <p class="eyebrow">DISCOVER THE SCRIPTURE</p>
+      <h2 id="storyTitle">Welcome to Jerusalem</h2>
+      <p id="storyText">Explore the city that holds an important place in the story of Jesus. Walk through this 3D landscape and discover the Bible one place at a time.</p>
     </section>
 
-    <section class="closing">
-      <span>✧</span><p>“The Lord is my shepherd; I shall not want.”</p><small>PSALM 23:1 · A MOMENT OF PEACE</small>
-    </section>
+    <footer>
+      <span>✝ Still With Jesus</span>
+      <span>Made for faith, peace and discovery.</span>
+    </footer>
   </main>
-  <footer>STILL WITH JESUS <span>•</span> Made for quiet moments and faithful hearts</footer>
-  <div id="effectsLayer" aria-hidden="true"></div>
-  <noscript>This website needs JavaScript enabled to load Bible translations and chapters.</noscript>
+
+  <script type="module" src="script.js"></script>
 </body>
 </html>
