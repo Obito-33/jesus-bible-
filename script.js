@@ -1,403 +1,578 @@
-"use strict";
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
-const API = "https://bible.helloao.org/api";
-const $ = id => document.getElementById(id);
+const world = document.getElementById("world");
+const loading = document.getElementById("loading");
 
-const els = {
-  language: $("languageSelect"),
-  translation: $("translationSelect"),
-  book: $("bookSelect"),
-  chapter: $("chapterSelect"),
-  name: $("visitorName"),
-  date: $("verseDate"),
-  getVerse: $("getVerseBtn"),
-  status: $("sourceStatus"),
-  dailyResult: $("dailyResult"),
-  greeting: $("greetingText"),
-  verse: $("verseText"),
-  reference: $("verseReference"),
-  dailyListen: $("dailyListenBtn"),
-  dailyStop: $("dailyStopBtn"),
-  dailyVoice: $("dailyVoiceLanguage"),
-  dailyExplain: $("dailyExplainBtn"),
-  dailyExplanation: $("dailyExplanation"),
-  readerStatus: $("readerStatus"),
-  chapterContent: $("chapterContent"),
-  readListen: $("readListenBtn"),
-  stopListen: $("stopListenBtn"),
-  readerVoice: $("readerVoiceLanguage"),
-  readerAudioMode: $("readerAudioMode"),
-  effects: $("effectsLayer")
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#a9cbd0");
+scene.fog = new THREE.Fog("#b9c9b0", 35, 115);
+
+const camera = new THREE.PerspectiveCamera(
+  65,
+  world.clientWidth / world.clientHeight,
+  0.1,
+  250
+);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(world.clientWidth, world.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+world.appendChild(renderer.domElement);
+
+// Lighting
+scene.add(new THREE.HemisphereLight(0xfff1d5, 0x657c4c, 2));
+
+const sunlight = new THREE.DirectionalLight(0xffe3ad, 3);
+sunlight.position.set(-25, 40, 20);
+sunlight.castShadow = true;
+sunlight.shadow.mapSize.set(2048, 2048);
+scene.add(sunlight);
+
+// Materials
+const materials = {
+  grass: new THREE.MeshStandardMaterial({ color: "#8a9b62", roughness: 1 }),
+  sand: new THREE.MeshStandardMaterial({ color: "#d6bd8d", roughness: 1 }),
+  stone: new THREE.MeshStandardMaterial({ color: "#b9a98c", roughness: 1 }),
+  darkStone: new THREE.MeshStandardMaterial({ color: "#837762", roughness: 1 }),
+  green: new THREE.MeshStandardMaterial({ color: "#536c43", roughness: 1 }),
+  leaf: new THREE.MeshStandardMaterial({ color: "#71834a", roughness: 1 }),
+  wood: new THREE.MeshStandardMaterial({ color: "#795637", roughness: 1 }),
+  water: new THREE.MeshStandardMaterial({
+    color: "#579ba5",
+    roughness: 0.3,
+    metalness: 0.1
+  }),
+  gold: new THREE.MeshStandardMaterial({
+    color: "#d7b45e",
+    metalness: 0.5,
+    roughness: 0.35
+  })
 };
 
-let translations = [];
-let books = [];
-let currentVerses = [];
-let dailyVerseText = "";
-let explanationMode = "modern";
-let currentChapterAudio = {};
-let currentAudio = null;
-let requestVersion = 0;
-let browserVoices = [];
-
-const now = new Date();
-els.date.value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
-
-function setStatus(node, message, error = false) {
-  node.textContent = message;
-  node.style.color = error ? "#b45d50" : "";
-}
-async function fetchJSON(url) {
-  const response = await fetch(url, { headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error(`Server response ${response.status}`);
-  return response.json();
-}
-function languageLabel(item) {
-  return item.languageName || item.languageEnglishName || item.language || "Other";
-}
-function translationName(t) {
-  return `${t.name || t.englishName || t.id} (${t.id})`;
-}
-function setOptions(select, items, labelFn, placeholder) {
-  select.replaceChildren(new Option(placeholder, ""));
-  items.forEach(item => select.add(new Option(labelFn(item), item.id)));
-}
-function selectedTranslation() {
-  return translations.find(t => t.id === els.translation.value);
-}
-function translationsForLanguage() {
-  const language = els.language.value;
-  return translations.filter(t => !language || languageLabel(t) === language);
-}
-function populateTranslations(preferredId) {
-  const list = translationsForLanguage();
-  setOptions(els.translation, list, translationName, "Choose a translation");
-  const preferred = list.find(t => t.id === preferredId) || list[0];
-  if (preferred) els.translation.value = preferred.id;
+function addMesh(geometry, material, x, y, z, parent = scene) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
 }
 
-function getVoices() {
-  if (!("speechSynthesis" in window)) return [];
-  return window.speechSynthesis.getVoices();
+// Ground
+addMesh(
+  new THREE.PlaneGeometry(220, 220),
+  materials.grass,
+  0, -0.3, 0
+).rotation.x = -Math.PI / 2;
+
+// Rolling hills
+function makeHill(x, z, sx, sy, sz) {
+  const hill = addMesh(
+    new THREE.SphereGeometry(1, 32, 24),
+    materials.green,
+    x, -0.3, z
+  );
+  hill.scale.set(sx, sy, sz);
+  hill.receiveShadow = true;
 }
-function refreshVoiceMenus() {
-  browserVoices = getVoices();
-  [els.dailyVoice, els.readerVoice].forEach(select => {
-    if (!select) return;
-    const oldValue = select.value;
-    select.replaceChildren(new Option("Device default voice", "default"));
-    const languageMap = new Map();
-    browserVoices.forEach(voice => {
-      const lang = voice.lang || "und";
-      if (!languageMap.has(lang)) languageMap.set(lang, voice);
+
+makeHill(-32, -30, 28, 12, 24);
+makeHill(30, -42, 35, 15, 26);
+makeHill(42, 18, 30, 12, 25);
+makeHill(-40, 35, 30, 10, 20);
+makeHill(0, -75, 50, 18, 25);
+
+// Stone path
+const path = addMesh(
+  new THREE.PlaneGeometry(5, 100),
+  materials.sand,
+  0, 0.01, -10
+);
+path.rotation.x = -Math.PI / 2;
+
+// Small stones
+for (let i = 0; i < 100; i++) {
+  const x = (Math.random() - 0.5) * 13;
+  const z = (Math.random() - 0.5) * 100;
+  const stone = addMesh(
+    new THREE.DodecahedronGeometry(0.25 + Math.random() * 0.35, 0),
+    materials.stone,
+    x, 0.05, z
+  );
+  stone.scale.y = 0.35;
+}
+
+// Trees
+function makeTree(x, z, scale = 1) {
+  const trunk = addMesh(
+    new THREE.CylinderGeometry(0.18, 0.25, 2.2, 8),
+    materials.wood,
+    x, 1, z
+  );
+  trunk.scale.setScalar(scale);
+
+  const crown = addMesh(
+    new THREE.SphereGeometry(1.3, 12, 10),
+    materials.leaf,
+    x, 2.6 * scale, z
+  );
+  crown.scale.set(1.2 * scale, 1.1 * scale, 1.1 * scale);
+}
+
+for (let i = 0; i < 45; i++) {
+  makeTree(
+    (Math.random() - 0.5) * 85,
+    (Math.random() - 0.5) * 85,
+    0.6 + Math.random() * 0.7
+  );
+}
+
+// Ancient stone buildings
+function makeBuilding(x, z, scale = 1) {
+  const group = new THREE.Group();
+  scene.add(group);
+  group.position.set(x, 0, z);
+  group.scale.setScalar(scale);
+
+  addMesh(
+    new THREE.BoxGeometry(5, 3, 4),
+    materials.stone,
+    0, 1.5, 0,
+    group
+  );
+
+  addMesh(
+    new THREE.BoxGeometry(5.5, 0.45, 4.5),
+    materials.darkStone,
+    0, 3.2, 0,
+    group
+  );
+
+  // Door
+  addMesh(
+    new THREE.BoxGeometry(1, 1.9, 0.12),
+    materials.wood,
+    0, 0.95, 2.06,
+    group
+  );
+
+  // Roof detail
+  addMesh(
+    new THREE.BoxGeometry(5.4, 0.25, 4.4),
+    materials.sand,
+    0, 3.5, 0,
+    group
+  );
+}
+
+makeBuilding(-8, -12, 1.2);
+makeBuilding(9, -18, 0.8);
+makeBuilding(-13, 9, 0.9);
+makeBuilding(12, 12, 1);
+
+// Temple platform
+const temple = new THREE.Group();
+scene.add(temple);
+temple.position.set(0, 0, -27);
+
+addMesh(
+  new THREE.BoxGeometry(18, 1, 13),
+  materials.darkStone,
+  0, 0.5, 0,
+  temple
+);
+
+addMesh(
+  new THREE.BoxGeometry(16, 0.7, 11),
+  materials.stone,
+  0, 1.25, 0,
+  temple
+);
+
+for (let i = 0; i < 6; i++) {
+  const x = -6.5 + i * 2.6;
+  addMesh(
+    new THREE.CylinderGeometry(0.35, 0.45, 5, 16),
+    materials.stone,
+    x, 3.8, -4,
+    temple
+  );
+}
+
+addMesh(
+  new THREE.BoxGeometry(17, 0.6, 2),
+  materials.gold,
+  0, 6.4, -4,
+  temple
+);
+
+// Cross on a distant hill
+const cross = new THREE.Group();
+scene.add(cross);
+cross.position.set(0, 4, -48);
+
+addMesh(
+  new THREE.BoxGeometry(0.7, 8, 0.7),
+  materials.wood,
+  0, 0, 0,
+  cross
+);
+
+addMesh(
+  new THREE.BoxGeometry(5, 0.7, 0.7),
+  materials.wood,
+  0, 1.7, 0,
+  cross
+);
+
+// Water area
+const water = addMesh(
+  new THREE.PlaneGeometry(35, 22),
+  materials.water,
+  29, 0.05, -50
+);
+water.rotation.x = -Math.PI / 2;
+
+// Rocks around the landscape
+for (let i = 0; i < 40; i++) {
+  const rock = addMesh(
+    new THREE.DodecahedronGeometry(0.6 + Math.random(), 0),
+    materials.darkStone,
+    (Math.random() - 0.5) * 80,
+    0.2,
+    (Math.random() - 0.5) * 80
+  );
+  rock.scale.y = 0.7;
+}
+
+// Destination markers
+const markerGroup = new THREE.Group();
+scene.add(markerGroup);
+
+const destinations = {
+  jerusalem: {
+    name: "Jerusalem",
+    position: [-5, 0, -15],
+    title: "Welcome to Jerusalem",
+    verseTitle: "Pray for the peace of Jerusalem",
+    verse: "Pray for the peace of Jerusalem: they shall prosper that love thee.",
+    reference: "Psalm 122:6 · KJV",
+    story: "Jerusalem is one of the most important cities in the Bible. Jesus visited Jerusalem, taught the people and spent His final days here."
+  },
+  bethlehem: {
+    name: "Bethlehem",
+    position: [-22, 0, 15],
+    title: "The birthplace of Jesus",
+    verseTitle: "A Saviour is born",
+    verse: "For unto you is born this day in the city of David a Saviour, which is Christ the Lord.",
+    reference: "Luke 2:11 · KJV",
+    story: "Bethlehem is the town where Jesus Christ was born. The birth of Jesus brought a message of hope, peace and salvation to the world."
+  },
+  galilee: {
+    name: "Sea of Galilee",
+    position: [28, 0, -47],
+    title: "The Sea of Galilee",
+    verseTitle: "Follow me",
+    verse: "And he saith unto them, Follow me, and I will make you fishers of men.",
+    reference: "Matthew 4:19 · KJV",
+    story: "Jesus taught near the Sea of Galilee. He called His disciples, calmed the storm and performed many miracles in this region."
+  },
+  gethsemane: {
+    name: "Gethsemane",
+    position: [18, 0, 5],
+    title: "The Garden of Gethsemane",
+    verseTitle: "Not my will, but thine",
+    verse: "Nevertheless not my will, but thine, be done.",
+    reference: "Luke 22:42 · KJV",
+    story: "In the Garden of Gethsemane, Jesus prayed before His arrest. This place reminds us of faith, obedience and prayer."
+  }
+};
+
+const markerObjects = [];
+
+Object.entries(destinations).forEach(([key, place]) => {
+  const group = new THREE.Group();
+  group.position.set(...place.position);
+  markerGroup.add(group);
+
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(1.1, 0.07, 8, 40),
+    materials.gold
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.15;
+  group.add(ring);
+
+  const orb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.35, 20, 20),
+    new THREE.MeshStandardMaterial({
+      color: "#f8df9c",
+      emissive: "#9d752d",
+      emissiveIntensity: 0.7
+    })
+  );
+  orb.position.y = 1.5;
+  group.add(orb);
+
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.035, 0.035, 1.1, 8),
+    materials.gold
+  );
+  stem.position.y = 0.85;
+  group.add(stem);
+
+  const hit = new THREE.Mesh(
+    new THREE.SphereGeometry(1.4, 12, 12),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hit.position.y = 1;
+  hit.userData.placeKey = key;
+  group.add(hit);
+
+  markerObjects.push(hit);
+});
+
+// Player camera
+let yaw = 0;
+let pitch = -0.12;
+let playerX = 0;
+let playerZ = 18;
+const keys = {};
+let soundOn = false;
+let audioContext;
+
+camera.position.set(playerX, 3.5, playerZ);
+
+function updateCamera() {
+  camera.rotation.order = "YXZ";
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+}
+
+updateCamera();
+
+function movePlayer() {
+  const speed = 0.18;
+  let forward = 0;
+  let side = 0;
+
+  if (keys["w"] || keys["arrowup"] || keys.forward) forward += 1;
+  if (keys["s"] || keys["arrowdown"] || keys.backward) forward -= 1;
+  if (keys["a"] || keys["arrowleft"] || keys.left) side -= 1;
+  if (keys["d"] || keys["arrowright"] || keys.right) side += 1;
+
+  const length = Math.hypot(forward, side);
+  if (length > 0) {
+    forward /= length;
+    side /= length;
+
+    playerX += (side * Math.cos(yaw) - forward * Math.sin(yaw)) * speed;
+    playerZ += (side * Math.sin(yaw) + forward * Math.cos(yaw)) * speed;
+
+    playerX = THREE.MathUtils.clamp(playerX, -65, 65);
+    playerZ = THREE.MathUtils.clamp(playerZ, -75, 75);
+  }
+
+  camera.position.set(playerX, 3.5, playerZ);
+}
+
+window.addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  keys[key] = true;
+
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+    event.preventDefault();
+  }
+});
+
+window.addEventListener("keyup", (event) => {
+  keys[event.key.toLowerCase()] = false;
+});
+
+// Mobile movement buttons
+document.querySelectorAll("[data-move]").forEach(button => {
+  const direction = button.dataset.move;
+
+  button.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    keys[direction] = true;
+  });
+
+  ["pointerup", "pointerleave", "pointercancel"].forEach(type => {
+    button.addEventListener(type, () => {
+      keys[direction] = false;
     });
-    [...languageMap.entries()]
-      .sort((a,b) => a[0].localeCompare(b[0]))
-      .forEach(([lang, voice]) => {
-        const label = `${new Intl.DisplayNames([navigator.language || "en"], {type:"language"}).of(lang.split("-")[0])} — ${lang}`;
-        select.add(new Option(label, lang));
-      });
-    if ([...select.options].some(o => o.value === oldValue)) select.value = oldValue;
-    else {
-      const pageLang = selectedTranslation()?.language;
-      const match = [...select.options].find(o => o.value.toLowerCase().startsWith((pageLang || "").toLowerCase()));
-      if (match) select.value = match.value;
-    }
   });
-}
-if ("speechSynthesis" in window) {
-  refreshVoiceMenus();
-  window.speechSynthesis.onvoiceschanged = refreshVoiceMenus;
-  setTimeout(refreshVoiceMenus, 700);
-}
+});
 
-function chosenVoice(select) {
-  const value = select?.value || "default";
-  if (value === "default") return null;
-  return browserVoices.find(v => v.lang === value) || null;
-}
-function stopAllAudio() {
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio.currentTime = 0;
-    currentAudio = null;
+// Drag to look around
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+
+renderer.domElement.addEventListener("pointerdown", event => {
+  dragging = true;
+  lastX = event.clientX;
+  lastY = event.clientY;
+  renderer.domElement.setPointerCapture(event.pointerId);
+});
+
+renderer.domElement.addEventListener("pointermove", event => {
+  if (!dragging) return;
+
+  const dx = event.clientX - lastX;
+  const dy = event.clientY - lastY;
+
+  yaw -= dx * 0.004;
+  pitch -= dy * 0.003;
+  pitch = THREE.MathUtils.clamp(pitch, -1.1, 0.65);
+
+  lastX = event.clientX;
+  lastY = event.clientY;
+  updateCamera();
+});
+
+renderer.domElement.addEventListener("pointerup", () => {
+  dragging = false;
+});
+
+renderer.domElement.addEventListener("pointercancel", () => {
+  dragging = false;
+});
+
+// Select destinations by clicking markers
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+renderer.domElement.addEventListener("click", event => {
+  const rect = renderer.domElement.getBoundingClientRect();
+
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(markerObjects);
+
+  if (hits.length) {
+    selectPlace(hits[0].object.userData.placeKey);
   }
-}
-function speak(text, select, statusNode) {
-  if (!text || !text.trim()) {
-    if (statusNode) setStatus(statusNode, "There is no text to read yet.", true);
-    return;
-  }
-  if (!("speechSynthesis" in window)) {
-    if (statusNode) setStatus(statusNode, "Your browser does not support text-to-speech. Try Chrome and enable a voice in your device settings.", true);
-    return;
-  }
-  stopAllAudio();
-  const voice = chosenVoice(select);
-  const utterance = new SpeechSynthesisUtterance(text);
-  if (voice) {
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
-  } else {
-    utterance.lang = selectedTranslation()?.language || navigator.language || "en-US";
-  }
-  utterance.rate = 0.88;
-  utterance.onstart = () => statusNode && setStatus(statusNode, `Listening in ${voice?.lang || utterance.lang}…`);
-  utterance.onerror = event => statusNode && setStatus(statusNode, `Voice playback failed (${event.error}). Try another voice language.`, true);
-  utterance.onend = () => statusNode && setStatus(statusNode, "Listening finished.");
-  window.speechSynthesis.speak(utterance);
-}
+});
 
-async function loadLibrary() {
-  setStatus(els.status, "Loading available Bible translations…");
-  try {
-    const data = await fetchJSON(`${API}/available_translations.json`);
-    translations = Array.isArray(data.translations) ? data.translations : [];
-    if (!translations.length) throw new Error("No translations were returned.");
-    const languages = [...new Set(translations.map(languageLabel))].sort((a,b) => a.localeCompare(b));
-    els.language.replaceChildren(new Option("All available languages", ""));
-    languages.forEach(lang => els.language.add(new Option(lang, lang)));
-    const preferred = translations.find(t => t.language === "eng") || translations[0];
-    els.language.value = languageLabel(preferred);
-    populateTranslations(preferred.id);
-    await loadBooks();
-    refreshVoiceMenus();
-    setStatus(els.status, `${translations.length.toLocaleString()} translations are available. Voice choices depend on voices installed on your device.`);
-  } catch (error) {
-    setStatus(els.status, `Could not load the Bible library. Check your internet connection and refresh. ${error.message}`, true);
-    els.translation.replaceChildren(new Option("Bible library unavailable", ""));
-  }
-}
+// UI destination selection
+function selectPlace(key) {
+  const place = destinations[key];
+  if (!place) return;
 
-async function loadBooks() {
-  const translation = els.translation.value;
-  if (!translation) return;
-  const version = ++requestVersion;
-  els.book.disabled = true;
-  els.chapter.disabled = true;
-  setStatus(els.readerStatus, "Loading Bible books…");
-  try {
-    const data = await fetchJSON(`${API}/${encodeURIComponent(translation)}/books.json`);
-    if (version !== requestVersion) return;
-    books = data.books || [];
-    setOptions(els.book, books, b => b.name || b.commonName || b.id, "Choose a book");
-    els.book.disabled = false;
-    setStatus(els.readerStatus, `${books.length} books loaded. Choose a book and chapter.`);
-  } catch (error) {
-    setStatus(els.readerStatus, `Could not load books: ${error.message}`, true);
-  }
-}
+  document.getElementById("currentPlace").textContent = place.name;
+  document.getElementById("storyTitle").textContent = place.title;
+  document.getElementById("storyText").textContent = place.story;
+  document.getElementById("verseTitle").textContent = place.verseTitle;
+  document.getElementById("verseText").textContent = place.verse;
+  document.getElementById("verseReference").textContent = place.reference;
 
-async function loadChapter() {
-  const translation = els.translation.value;
-  const book = books.find(b => b.id === els.book.value);
-  const chapterNumber = Number(els.chapter.value);
-  if (!translation || !book || !chapterNumber) return;
-
-  const version = ++requestVersion;
-  els.chapterContent.replaceChildren();
-  setStatus(els.readerStatus, "Opening chapter…");
-  try {
-    // Standard chapter JSON includes the actual verse content and optional recorded-audio links.
-    const data = await fetchJSON(`${API}/${encodeURIComponent(translation)}/${encodeURIComponent(book.id)}/${chapterNumber}.json`);
-    if (version !== requestVersion) return;
-
-    currentChapterAudio = data.thisChapterAudioLinks || {};
-    currentVerses = (data.chapter?.content || [])
-      .filter(item => item.type === "verse")
-      .map(v => ({
-        number: v.number,
-        text: (v.content || []).map(part => typeof part === "string" ? part : (part.text || part.heading || "")).join("")
-      }))
-      .filter(v => v.text.trim());
-
-    renderChapter();
-    updateRecordedAudioOption();
-    setStatus(els.readerStatus, `${book.name || book.commonName} ${chapterNumber} · ${currentVerses.length} verses loaded.`);
-  } catch (error) {
-    currentVerses = [];
-    currentChapterAudio = {};
-    setStatus(els.readerStatus, `Could not open this chapter: ${error.message}`, true);
-  }
-}
-
-function updateRecordedAudioOption() {
-  const option = els.readerAudioMode.querySelector('option[value="recorded"]');
-  const available = Object.keys(currentChapterAudio);
-  option.disabled = available.length === 0;
-  option.textContent = available.length
-    ? `Bible recording available (${available.join(", ")})`
-    : "Bible recording unavailable for this chapter";
-  if (!available.length) els.readerAudioMode.value = "device";
-}
-
-function explanationText(mode) {
-  if (mode === "traditional") {
-    return "Traditional reflection: Consider the historical setting, the original audience, and the meaning of the passage in its surrounding chapter. Read the verses before and after this passage for context.";
-  }
-  return "Modern reflection: In everyday words, pause and think about what this passage teaches, how it connects with life today, and one practical way to put its message into action.";
-}
-function renderChapter() {
-  els.chapterContent.replaceChildren();
-  if (!currentVerses.length) {
-    els.chapterContent.textContent = "No verse text was found for this chapter.";
-    return;
-  }
-  currentVerses.forEach(v => {
-    const line = document.createElement("p");
-    line.className = "verse-line";
-    const number = document.createElement("sup");
-    number.textContent = v.number;
-    line.append(number, document.createTextNode(v.text));
-    els.chapterContent.append(line);
-
-    if (explanationMode === "modern" || explanationMode === "traditional" || explanationMode === "both") {
-      const note = document.createElement("div");
-      note.className = "verse-explain";
-      if (explanationMode === "both") {
-        note.textContent = `Modern reflection: ${explanationText("modern")} Traditional reflection: ${explanationText("traditional")}`;
-      } else {
-        note.textContent = explanationText(explanationMode);
-      }
-      els.chapterContent.append(note);
-    }
+  document.querySelectorAll(".place-card").forEach(card => {
+    card.classList.toggle("active", card.dataset.place === key);
   });
+
+  if (soundOn) playChime();
+
+  // Move the player near the selected place
+  playerX = place.position[0] + 5;
+  playerZ = place.position[2] + 9;
+  yaw = 0;
+  pitch = -0.12;
+  camera.position.set(playerX, 3.5, playerZ);
+  updateCamera();
 }
 
-function hashString(value) {
-  let hash = 2166136261;
-  for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
-  return hash >>> 0;
-}
-async function getDailyVerse() {
-  if (!els.translation.value) {
-    setStatus(els.status, "Wait until the Bible translations finish loading.", true);
-    return;
-  }
-  if (!els.date.value) {
-    setStatus(els.status, "Please choose a date.", true);
-    return;
-  }
-  const version = ++requestVersion;
-  const name = els.name.value.trim();
-  setStatus(els.status, "Finding a verse for you…");
-  els.dailyResult.hidden = true;
+document.querySelectorAll(".place-card").forEach(card => {
+  card.addEventListener("click", () => selectPlace(card.dataset.place));
+});
+
+// Reset
+document.getElementById("resetBtn").addEventListener("click", () => {
+  playerX = 0;
+  playerZ = 18;
+  yaw = 0;
+  pitch = -0.12;
+  camera.position.set(playerX, 3.5, playerZ);
+  updateCamera();
+  document.getElementById("currentPlace").textContent = "The Holy Land";
+});
+
+// Simple optional chime
+function playChime() {
   try {
-    const translation = els.translation.value;
-    const data = await fetchJSON(`${API}/${encodeURIComponent(translation)}/books.json`);
-    const availableBooks = (data.books || []).filter(b => b.numberOfChapters > 0 && !b.isApocryphal);
-    if (!availableBooks.length) throw new Error("No readable books found.");
-    const seed = hashString(`${name.toLowerCase()}|${els.date.value}|${translation}`);
-    const book = availableBooks[seed % availableBooks.length];
-    const chapterNumber = (Math.floor(seed / 97) % book.numberOfChapters) + 1;
-    const chapterData = await fetchJSON(`${API}/${encodeURIComponent(translation)}/${encodeURIComponent(book.id)}/${chapterNumber}.simple.json`);
-    if (version !== requestVersion) return;
-    const verses = (chapterData.chapter?.content || []).filter(v => v.type === "verse" && v.text);
-    if (!verses.length) throw new Error("No verse text found.");
-    const verse = verses[Math.floor(seed / 7919) % verses.length];
-    dailyVerseText = verse.text;
-    els.greeting.textContent = name ? `A peaceful day to you, ${name}.` : "A peaceful moment for you.";
-    els.verse.textContent = `“${verse.text}”`;
-    els.reference.textContent = `${book.name || book.commonName} ${chapterNumber}:${verse.number} · ${translation}`;
-    els.dailyExplanation.hidden = true;
-    els.dailyResult.hidden = false;
-    setStatus(els.status, "Your daily verse is ready. Choose a voice language and press Listen.");
+    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioContext.state === "suspended") audioContext.resume();
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = "sine";
+    oscillator.frequency.value = 660;
+    gain.gain.setValueAtTime(0.08, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.45);
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + 0.45);
   } catch (error) {
-    setStatus(els.status, `Could not get a verse. Please try again. ${error.message}`, true);
+    console.log("Audio is not available on this browser.");
   }
 }
 
-async function listenToChapter() {
-  if (!currentVerses.length) {
-    setStatus(els.readerStatus, "Open a Bible chapter first.", true);
-    return;
-  }
-  const mode = els.readerAudioMode.value;
-  if (mode === "recorded") {
-    const entries = Object.entries(currentChapterAudio);
-    if (!entries.length) {
-      setStatus(els.readerStatus, "No recorded Bible audio is available for this chapter. Choose Device voice.", true);
-      return;
-    }
-    const [reader, url] = entries[0];
-    stopAllAudio();
-    currentAudio = new Audio(url);
-    currentAudio.onended = () => setStatus(els.readerStatus, "Bible recording finished.");
-    currentAudio.onerror = () => setStatus(els.readerStatus, "Recorded audio could not play. Choose Device voice instead.", true);
-    try {
-      await currentAudio.play();
-      setStatus(els.readerStatus, `Playing recorded Bible audio · ${reader}`);
-    } catch (error) {
-      setStatus(els.readerStatus, "Your browser blocked audio playback. Tap Listen again or choose Device voice.", true);
-    }
-    return;
-  }
-  const text = currentVerses.map(v => `${v.number}. ${v.text}`).join(" ");
-  speak(text, els.readerVoice, els.readerStatus);
+document.getElementById("soundBtn").addEventListener("click", () => {
+  soundOn = !soundOn;
+  document.getElementById("soundBtn").textContent =
+    soundOn ? "Sound: On" : "Sound: Off";
+
+  if (soundOn) playChime();
+});
+
+// Animation
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const time = clock.getElapsedTime();
+
+  movePlayer();
+
+  markerGroup.children.forEach((marker, index) => {
+    const orb = marker.children[1];
+    orb.position.y = 1.5 + Math.sin(time * 2 + index) * 0.18;
+    marker.rotation.y = Math.sin(time * 0.5 + index) * 0.15;
+  });
+
+  water.material.color.setHSL(
+    0.52,
+    0.32,
+    0.43 + Math.sin(time) * 0.025
+  );
+
+  renderer.render(scene, camera);
 }
 
-els.language.addEventListener("change", () => {
-  const previous = els.translation.value;
-  populateTranslations(previous);
-  loadBooks();
-  els.dailyResult.hidden = true;
-  refreshVoiceMenus();
-});
-els.translation.addEventListener("change", () => {
-  loadBooks();
-  els.dailyResult.hidden = true;
-  refreshVoiceMenus();
-});
-els.book.addEventListener("change", () => {
-  const book = books.find(b => b.id === els.book.value);
-  els.chapter.replaceChildren(new Option("Choose a chapter", ""));
-  if (book) {
-    const first = book.firstChapterNumber || 1;
-    const last = book.lastChapterNumber || book.numberOfChapters || 1;
-    for (let i = first; i <= last; i++) els.chapter.add(new Option(`Chapter ${i}`, String(i)));
-    els.chapter.disabled = false;
-  } else {
-    els.chapter.disabled = true;
-  }
-  currentVerses = [];
-  currentChapterAudio = {};
-  els.chapterContent.innerHTML = '<div class="empty-state"><span>✝</span><p>Choose a chapter to begin reading.</p></div>';
-  updateRecordedAudioOption();
-});
-els.chapter.addEventListener("change", loadChapter);
-els.getVerse.addEventListener("click", getDailyVerse);
-els.dailyListen.addEventListener("click", () => speak(dailyVerseText, els.dailyVoice, els.status));
-els.dailyStop.addEventListener("click", stopAllAudio);
-els.dailyExplain.addEventListener("click", () => {
-  els.dailyExplanation.hidden = !els.dailyExplanation.hidden;
-  if (!els.dailyExplanation.hidden) {
-    els.dailyExplanation.textContent = `Modern reflection: ${explanationText("modern")} Traditional reflection: ${explanationText("traditional")}`;
-  }
-});
-document.querySelectorAll(".mode-button").forEach(button => button.addEventListener("click", () => {
-  explanationMode = button.dataset.mode;
-  document.querySelectorAll(".mode-button").forEach(b => b.classList.toggle("active", b === button));
-  if (currentVerses.length) renderChapter();
-}));
-els.readListen.addEventListener("click", listenToChapter);
-els.stopListen.addEventListener("click", stopAllAudio);
+function resizeWorld() {
+  const width = world.clientWidth;
+  const height = world.clientHeight;
 
-// Gentle touch effects.
-const symbols = ["○", "◦", "✿", "❀", "✧", "♡"];
-function releaseEffect(x, y) {
-  const item = document.createElement("span");
-  item.className = "effect";
-  item.textContent = symbols[Math.floor(Math.random() * symbols.length)];
-  item.style.left = `${x}px`;
-  item.style.top = `${y}px`;
-  item.style.color = ["#a8bda7", "#c8a7a0", "#c4a66f", "#9eb6c2"][Math.floor(Math.random() * 4)];
-  els.effects.append(item);
-  item.addEventListener("animationend", () => item.remove(), { once: true });
+  if (!width || !height) return;
+
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(width, height);
 }
-document.addEventListener("pointerdown", event => {
-  if (event.target.closest("button, a, input, select, label")) return;
-  releaseEffect(event.clientX, event.clientY);
-});
 
-loadLibrary();
+window.addEventListener("resize", resizeWorld);
+
+loading.style.display = "none";
+animate();
