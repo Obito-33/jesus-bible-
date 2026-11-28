@@ -1,405 +1,903 @@
+
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
-const world = document.getElementById("world");
-const loading = document.getElementById("loading");
+const API = "https://bible.helloao.org/api/";
+const $ = id => document.getElementById(id);
+
+let translations = [];
+let books = [];
+let verses = [];
+let pageIndex = 0;
+let activeTranslation = "engwebp";
+let tamilTranslation = null;
+let tamilTab = "original";
+let activeStory = null;
+
+const explanations = {
+  "PSA:23:1": {
+    modern: "கர்த்தர் என் மேய்ப்பராக இருக்கிறார். எனக்குத் தேவையானதை அவர் பார்த்துக்கொள்வார்.",
+    detail: "மேய்ப்பன் தனது ஆடுகளைப் பாதுகாத்து, உணவளித்து, சரியான பாதையில் அழைத்துச் செல்கிறார். அதுபோல தேவன் நம்மை வழிநடத்தி, நம்முடைய வாழ்க்கையில் நம்முடன் இருப்பார் என்பதை இந்த வசனம் உணர்த்துகிறது."
+  },
+  "JHN:3:16": {
+    modern: "தேவன் உலகத்தில் உள்ள மக்களை மிகவும் நேசித்ததால், தம்முடைய ஒரே குமாரனை நமக்காகக் கொடுத்தார்.",
+    detail: "இந்த வசனம் தேவனுடைய அன்பையும், இயேசு கிறிஸ்துவின் மூலம் கிடைக்கும் நித்திய ஜீவனையும் எடுத்துக்காட்டுகிறது."
+  },
+  "PRO:3:5": {
+    modern: "உன் முழு இருதயத்தோடும் கர்த்தரை நம்பு. உன் சொந்த அறிவை மட்டுமே நம்பி இருக்காதே.",
+    detail: "நாம் எல்லாவற்றையும் புரிந்துகொள்ள முடியாவிட்டாலும், தேவனை நம்பி அவருடைய வழிகாட்டுதலை நாட வேண்டும் என்பதே இந்த வசனத்தின் கருத்து."
+  }
+};
+
+function getTranslationName(t) {
+  return t.name || t.translationName || t.id || t.abbreviation || "Bible translation";
+}
+
+function getLanguage(t) {
+  const language = t.language;
+  if (typeof language === "string") return language;
+  if (language && typeof language === "object") {
+    return [language.name, language.id, language.code].filter(Boolean).join(" ");
+  }
+  return t.languageName || t.languageId || "";
+}
+
+async function getJSON(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Could not load Bible data: " + response.status);
+  return response.json();
+}
+
+function setStatus(message) {
+  $("readerStatus").textContent = message;
+}
+
+function fillSelect(select, items, valueFn, labelFn) {
+  select.innerHTML = "";
+  items.forEach(item => {
+    const option = document.createElement("option");
+    option.value = valueFn(item);
+    option.textContent = labelFn(item);
+    select.appendChild(option);
+  });
+}
+
+// BIBLE TRANSLATIONS
+
+async function initBible() {
+  try {
+    const data = await getJSON(API + "available_translations.json");
+    translations = data.translations || [];
+
+    const english = translations.find(t =>
+      String(t.id).toLowerCase() === "engwebp"
+    ) || translations.find(t =>
+      getLanguage(t).toLowerCase().includes("english")
+    );
+
+    const tamil = translations.find(t =>
+      getLanguage(t).toLowerCase().includes("tamil")
+    );
+
+    activeTranslation = english?.id || translations[0]?.id;
+    tamilTranslation = tamil?.id || null;
+
+    const sorted = [...translations].sort((a, b) =>
+      getTranslationName(a).localeCompare(getTranslationName(b))
+    );
+
+    fillSelect(
+      $("translationSelect"),
+      sorted,
+      t => t.id,
+      t => `${getTranslationName(t)} · ${getLanguage(t)}`
+    );
+
+    $("translationSelect").value = activeTranslation;
+
+    await loadBooks();
+    await loadChapter();
+
+  } catch (error) {
+    setStatus("Bible API could not load. Check your internet connection and refresh.");
+    console.error(error);
+  }
+}
+
+async function loadBooks() {
+  activeTranslation = $("translationSelect").value;
+
+  try {
+    const data = await getJSON(API + activeTranslation + "/books.json");
+    books = data.books || [];
+
+    fillSelect(
+      $("bookSelect"),
+      books,
+      book => book.id,
+      book => book.commonName || book.name
+    );
+
+    await updateChapters();
+
+  } catch (error) {
+    setStatus("Could not load books for this translation.");
+    console.error(error);
+  }
+}
+
+async function updateChapters() {
+  const book = books.find(b => b.id === $("bookSelect").value);
+  if (!book) return;
+
+  const count = Number(book.numberOfChapters || 1);
+  const chapters = Array.from({ length: count }, (_, i) => i + 1);
+
+  fillSelect(
+    $("chapterSelect"),
+    chapters,
+    n => n,
+    n => "Chapter " + n
+  );
+}
+
+$("translationSelect").addEventListener("change", async () => {
+  setStatus("Loading translation...");
+  await loadBooks();
+  await loadChapter();
+});
+
+$("bookSelect").addEventListener("change", async () => {
+  await updateChapters();
+  await loadChapter();
+});
+
+$("chapterSelect").addEventListener("change", loadChapter);
+$("loadChapter").addEventListener("click", loadChapter);
+
+function getVerseText(verse) {
+  if (typeof verse.text === "string") return verse.text;
+
+  if (Array.isArray(verse.content)) {
+    return verse.content.map(part => {
+      if (typeof part === "string") return part;
+      if (part.text) return part.text;
+      if (part.type === "line_break") return "\n";
+      return "";
+    }).join("");
+  }
+
+  return "";
+}
+
+async function loadChapter() {
+  const bookId = $("bookSelect").value;
+  const chapter = $("chapterSelect").value;
+  activeTranslation = $("translationSelect").value;
+
+  if (!bookId || !chapter) return;
+
+  setStatus("Loading chapter...");
+
+  try {
+    const data = await getJSON(
+      `${API}${activeTranslation}/${bookId}/${chapter}.simple.json`
+    );
+
+    const content = data.chapter?.content || [];
+
+    verses = content
+      .filter(item => item.type === "verse")
+      .map(item => ({
+        number: item.number,
+        text: getVerseText(item)
+      }))
+      .filter(item => item.text.trim());
+
+    if (!verses.length) {
+      throw new Error("No verses found.");
+    }
+
+    pageIndex = 0;
+
+    const bookName =
+      books.find(b => b.id === bookId)?.commonName || bookId;
+
+    $("bookHeading").textContent =
+      `${bookName.toUpperCase()} · CHAPTER ${chapter}`;
+
+    setStatus(`${verses.length} verses loaded.`);
+    renderBook();
+    updateTamilPanel();
+
+  } catch (error) {
+    setStatus("Unable to load this chapter. Try another translation or chapter.");
+    console.error(error);
+  }
+}
+
+// REALISTIC-STYLE DIGITAL BIBLE BOOK
+
+const VERSES_PER_PAGE = 6;
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+function makeVerseHTML(items) {
+  if (!items.length) {
+    return "<p>Turn the page to continue reading.</p>";
+  }
+
+  return items.map(v =>
+    `<p class="verse-line"><sup>${v.number}</sup>${escapeHTML(v.text)}</p>`
+  ).join("");
+}
+
+function renderBook() {
+  const bookName =
+    books.find(b => b.id === $("bookSelect").value)?.commonName || "Bible";
+
+  const start = pageIndex * VERSES_PER_PAGE;
+  const left = verses.slice(start, start + VERSES_PER_PAGE);
+  const right = verses.slice(start + VERSES_PER_PAGE, start + VERSES_PER_PAGE * 2);
+
+  $("pageLeftTitle").textContent = bookName;
+  $("pageRightTitle").textContent = bookName;
+
+  $("pageLeftText").innerHTML = makeVerseHTML(left);
+  $("pageRightText").innerHTML = makeVerseHTML(right);
+
+  $("leftNumber").textContent = start + 1;
+  $("rightNumber").textContent =
+    Math.min(start + VERSES_PER_PAGE + 1, verses.length);
+
+  $("pageCounter").textContent =
+    `Pages ${pageIndex * 2 + 1}–${pageIndex * 2 + 2}`;
+
+  $("previousPage").disabled = pageIndex === 0;
+  $("nextPage").disabled =
+    start + VERSES_PER_PAGE * 2 >= verses.length;
+
+  $("previousPage").style.opacity = pageIndex === 0 ? ".4" : "1";
+  $("nextPage").style.opacity =
+    $("nextPage").disabled ? ".4" : "1";
+}
+
+function turnPage(direction) {
+  const max = Math.max(
+    0,
+    Math.ceil(verses.length / (VERSES_PER_PAGE * 2)) - 1
+  );
+
+  const next = Math.max(0, Math.min(max, pageIndex + direction));
+  if (next === pageIndex) return;
+
+  const flip = $("pageFlip");
+  flip.classList.remove("turn");
+  void flip.offsetWidth;
+  flip.classList.add("turn");
+
+  setTimeout(() => {
+    pageIndex = next;
+    renderBook();
+    flip.classList.remove("turn");
+  }, 300);
+}
+
+$("nextPage").addEventListener("click", () => turnPage(1));
+$("previousPage").addEventListener("click", () => turnPage(-1));
+
+// TAMIL ORIGINAL, MODERN TAMIL AND DETAILED MEANING
+
+function updateTamilPanel() {
+  const bookId = $("bookSelect").value;
+  const chapter = $("chapterSelect").value;
+  const key = `${bookId}:${chapter}:1`;
+  const explanation = explanations[key];
+
+  const firstVerse = verses[0]?.text || "";
+
+  if (tamilTab === "original") {
+    const selected = translations.find(t => t.id === activeTranslation);
+    const isTamil = getLanguage(selected || {})
+      .toLowerCase().includes("tamil");
+
+    $("tamilContent").textContent = isTamil
+      ? firstVerse
+      : tamilTranslation
+        ? "To read the original Tamil Bible, select a Tamil translation above."
+        : "Tamil translation is not available in the API list.";
+  }
+
+  if (tamilTab === "modern") {
+    $("tamilContent").textContent = explanation
+      ? explanation.modern
+      : "இந்த வசனத்திற்கான நவீன தமிழ் விளக்கம் இன்னும் சேர்க்கப்படவில்லை.";
+  }
+
+  if (tamilTab === "explanation") {
+    $("tamilContent").textContent = explanation
+      ? explanation.detail
+      : "இந்த வசனத்திற்கான விரிவான விளக்கம் இன்னும் சேர்க்கப்படவில்லை.";
+  }
+}
+
+document.querySelectorAll(".tamil-tabs button").forEach(button => {
+  button.addEventListener("click", () => {
+    tamilTab = button.dataset.tab;
+
+    document.querySelectorAll(".tamil-tabs button").forEach(b =>
+      b.classList.toggle("active", b === button)
+    );
+
+    updateTamilPanel();
+  });
+});
+
+// VOICE LISTENING
+
+function speakText(text, language) {
+  if (!("speechSynthesis" in window)) {
+    alert("Speech is not supported in this browser.");
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = language;
+  utterance.rate = 0.88;
+
+  speechSynthesis.speak(utterance);
+}
+
+$("listenBtn").addEventListener("click", () => {
+  const text = verses.map(v => `${v.number}. ${v.text}`).join(". ");
+  speakText(text, $("voiceSelect").value);
+});
+
+$("stopListen").addEventListener("click", () => {
+  speechSynthesis.cancel();
+});
+
+$("listenTamil").addEventListener("click", () => {
+  speakText($("tamilContent").textContent, "ta-IN");
+});
+
+// DAILY BIBLE VERSE
+
+const dailyVerses = [
+  ["The Lord is my shepherd; I shall not want.", "Psalm 23:1 · KJV"],
+  ["I can do all things through Christ which strengtheneth me.", "Philippians 4:13 · KJV"],
+  ["Be still, and know that I am God.", "Psalm 46:10 · KJV"],
+  ["With God all things are possible.", "Matthew 19:26 · KJV"],
+  ["The Lord is my light and my salvation; whom shall I fear?", "Psalm 27:1 · KJV"]
+];
+
+let dailyIndex = new Date().getDate() % dailyVerses.length;
+
+function showDailyVerse() {
+  $("dailyVerse").textContent = dailyVerses[dailyIndex][0];
+  $("dailyReference").textContent = dailyVerses[dailyIndex][1];
+}
+
+showDailyVerse();
+
+$("newVerse").addEventListener("click", () => {
+  dailyIndex = (dailyIndex + 1) % dailyVerses.length;
+  showDailyVerse();
+});
+
+// BIBLE STORY EXPERIENCE
+
+const stories = {
+  jesus: {
+    title: "The Life of Jesus",
+    description: "Discover the birth, teachings, miracles, compassion, crucifixion and resurrection of Jesus Christ. His life teaches love, forgiveness, faith and hope.",
+    reference: "Luke 2 · Matthew 5–7 · John 19–20",
+    icon: "✝",
+    className: "art-jesus"
+  },
+  moses: {
+    title: "Moses and the Red Sea",
+    description: "Moses led the Israelites out of Egypt. When they reached the sea, God made a way through the waters. This story reminds us to trust God even when the way seems impossible.",
+    reference: "Exodus 14",
+    icon: "🌊",
+    className: "art-moses"
+  },
+  noah: {
+    title: "Noah's Ark",
+    description: "Noah followed God's instructions and built an ark. The story teaches obedience, faith and God's covenant, remembered by the rainbow.",
+    reference: "Genesis 6–9",
+    icon: "🕊️",
+    className: "art-noah"
+  },
+  david: {
+    title: "David and Goliath",
+    description: "David faced Goliath with faith in God. His courage reminds us that strength is not only measured by size or power.",
+    reference: "1 Samuel 17",
+    icon: "🪨",
+    className: "art-david"
+  }
+};
+
+document.querySelectorAll(".story-card").forEach(card => {
+  card.addEventListener("click", () => {
+    activeStory = stories[card.dataset.story];
+    if (!activeStory) return;
+
+    $("storyName").textContent = activeStory.title;
+    $("storyDescription").textContent = activeStory.description;
+    $("storyReference").textContent = activeStory.reference;
+    $("storyScene").className = "story-scene " + activeStory.className;
+    $("storyScene").textContent = activeStory.icon;
+
+    $("storyViewer").classList.add("open");
+    $("storyViewer").scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+  });
+});
+
+$("closeStory").addEventListener("click", () => {
+  $("storyViewer").classList.remove("open");
+});
+
+$("storyListen").addEventListener("click", () => {
+  if (!activeStory) return;
+
+  speakText(
+    activeStory.title + ". " +
+    activeStory.description + ". Bible reference: " +
+    activeStory.reference,
+    "en-US"
+  );
+});
+
+// MOBILE MENU
+
+$("menuBtn").addEventListener("click", () => {
+  document.querySelector(".header nav").classList.toggle("show");
+});
+
+document.querySelectorAll(".header nav a").forEach(link => {
+  link.addEventListener("click", () => {
+    document.querySelector(".header nav").classList.remove("show");
+  });
+});
+
+$("year").textContent = new Date().getFullYear();
+
+// ---------------- 3D BIBLE WORLD ----------------
+
+const worldElement = $("world3d");
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#a9cbd0");
-scene.fog = new THREE.Fog("#b9c9b0", 35, 115);
+scene.background = new THREE.Color("#b6d0ce");
+scene.fog = new THREE.Fog("#b6d0ce", 38, 130);
 
 const camera = new THREE.PerspectiveCamera(
-  65,
-  world.clientWidth / world.clientHeight,
+  60,
+  worldElement.clientWidth / worldElement.clientHeight,
   0.1,
   250
 );
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  alpha: false
+});
+
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(world.clientWidth, world.clientHeight);
+renderer.setSize(worldElement.clientWidth, worldElement.clientHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
-world.appendChild(renderer.domElement);
+renderer.toneMappingExposure = 1.1;
 
-// Lighting
-scene.add(new THREE.HemisphereLight(0xfff1d5, 0x657c4c, 2));
+worldElement.appendChild(renderer.domElement);
 
-const sunlight = new THREE.DirectionalLight(0xffe3ad, 3);
-sunlight.position.set(-25, 40, 20);
-sunlight.castShadow = true;
-sunlight.shadow.mapSize.set(2048, 2048);
-scene.add(sunlight);
+// LIGHTING
 
-// Materials
-const materials = {
-  grass: new THREE.MeshStandardMaterial({ color: "#8a9b62", roughness: 1 }),
-  sand: new THREE.MeshStandardMaterial({ color: "#d6bd8d", roughness: 1 }),
-  stone: new THREE.MeshStandardMaterial({ color: "#b9a98c", roughness: 1 }),
-  darkStone: new THREE.MeshStandardMaterial({ color: "#837762", roughness: 1 }),
-  green: new THREE.MeshStandardMaterial({ color: "#536c43", roughness: 1 }),
-  leaf: new THREE.MeshStandardMaterial({ color: "#71834a", roughness: 1 }),
-  wood: new THREE.MeshStandardMaterial({ color: "#795637", roughness: 1 }),
-  water: new THREE.MeshStandardMaterial({
-    color: "#579ba5",
-    roughness: 0.3,
-    metalness: 0.1
-  }),
-  gold: new THREE.MeshStandardMaterial({
-    color: "#d7b45e",
-    metalness: 0.5,
-    roughness: 0.35
-  })
-};
+scene.add(new THREE.HemisphereLight(0xffedcf, 0x64794f, 2));
 
-function addMesh(geometry, material, x, y, z, parent = scene) {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
+const sunLight = new THREE.DirectionalLight(0xffe3b4, 3);
+sunLight.position.set(-25, 40, 20);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+scene.add(sunLight);
+
+// MATERIALS
+
+const mat = (color, roughness = 1, metalness = 0) =>
+  new THREE.MeshStandardMaterial({
+    color,
+    roughness,
+    metalness
+  });
+
+const grassMat = mat("#859a68");
+const stoneMat = mat("#b9a98d");
+const sandMat = mat("#d6bf96");
+const woodMat = mat("#745339");
+const leafMat = mat("#617a4b");
+
+const waterMat = new THREE.MeshStandardMaterial({
+  color: "#579eaa",
+  roughness: 0.25,
+  metalness: 0.12
+});
+
+const goldMat = mat("#d4b36d", 0.35, 0.5);
+
+// CREATE 3D OBJECT
+
+function mesh(geometry, material, x, y, z, parent = scene) {
+  const object = new THREE.Mesh(geometry, material);
+
+  object.position.set(x, y, z);
+  object.castShadow = true;
+  object.receiveShadow = true;
+
+  parent.add(object);
+  return object;
 }
 
-// Ground
-addMesh(
-  new THREE.PlaneGeometry(220, 220),
-  materials.grass,
-  0, -0.3, 0
-).rotation.x = -Math.PI / 2;
+// LAND
 
-// Rolling hills
-function makeHill(x, z, sx, sy, sz) {
-  const hill = addMesh(
+const ground = mesh(
+  new THREE.PlaneGeometry(220, 220),
+  grassMat,
+  0, -0.25, 0
+);
+
+ground.rotation.x = -Math.PI / 2;
+
+// HILLS
+
+function hill(x, z, sx, sy, sz, color = "#758b5c") {
+  const h = mesh(
     new THREE.SphereGeometry(1, 32, 24),
-    materials.green,
+    mat(color),
     x, -0.3, z
   );
-  hill.scale.set(sx, sy, sz);
-  hill.receiveShadow = true;
+
+  h.scale.set(sx, sy, sz);
 }
 
-makeHill(-32, -30, 28, 12, 24);
-makeHill(30, -42, 35, 15, 26);
-makeHill(42, 18, 30, 12, 25);
-makeHill(-40, 35, 30, 10, 20);
-makeHill(0, -75, 50, 18, 25);
+hill(-35, -30, 30, 13, 24);
+hill(32, -45, 35, 15, 26);
+hill(42, 18, 30, 12, 24);
+hill(-40, 38, 30, 11, 22);
+hill(0, -85, 50, 18, 28);
 
-// Stone path
-const path = addMesh(
+// STONE PATH
+
+const path = mesh(
   new THREE.PlaneGeometry(5, 100),
-  materials.sand,
+  sandMat,
   0, 0.01, -10
 );
+
 path.rotation.x = -Math.PI / 2;
 
-// Small stones
-for (let i = 0; i < 100; i++) {
-  const x = (Math.random() - 0.5) * 13;
-  const z = (Math.random() - 0.5) * 100;
-  const stone = addMesh(
-    new THREE.DodecahedronGeometry(0.25 + Math.random() * 0.35, 0),
-    materials.stone,
-    x, 0.05, z
-  );
-  stone.scale.y = 0.35;
-}
+// OLIVE TREES
 
-// Trees
-function makeTree(x, z, scale = 1) {
-  const trunk = addMesh(
-    new THREE.CylinderGeometry(0.18, 0.25, 2.2, 8),
-    materials.wood,
-    x, 1, z
+function createTree(x, z, scale = 1) {
+  const trunk = mesh(
+    new THREE.CylinderGeometry(.16, .25, 2.4, 10),
+    woodMat,
+    x, 1.1 * scale, z
   );
+
   trunk.scale.setScalar(scale);
 
-  const crown = addMesh(
-    new THREE.SphereGeometry(1.3, 12, 10),
-    materials.leaf,
-    x, 2.6 * scale, z
+  const crown = mesh(
+    new THREE.IcosahedronGeometry(1.25, 2),
+    leafMat,
+    x, 2.65 * scale, z
   );
-  crown.scale.set(1.2 * scale, 1.1 * scale, 1.1 * scale);
-}
 
-for (let i = 0; i < 45; i++) {
-  makeTree(
-    (Math.random() - 0.5) * 85,
-    (Math.random() - 0.5) * 85,
-    0.6 + Math.random() * 0.7
+  crown.scale.set(
+    1.25 * scale,
+    1.05 * scale,
+    1.15 * scale
   );
 }
 
-// Ancient stone buildings
-function makeBuilding(x, z, scale = 1) {
+for (let i = 0; i < 55; i++) {
+  const x = (Math.random() - 0.5) * 95;
+  const z = (Math.random() - 0.5) * 95;
+
+  createTree(x, z, 0.65 + Math.random() * 0.55);
+}
+
+// ANCIENT STONE BUILDINGS
+
+function createBuilding(x, z, scale = 1) {
   const group = new THREE.Group();
-  scene.add(group);
+
   group.position.set(x, 0, z);
   group.scale.setScalar(scale);
+  scene.add(group);
 
-  addMesh(
-    new THREE.BoxGeometry(5, 3, 4),
-    materials.stone,
-    0, 1.5, 0,
-    group
+  mesh(
+    new THREE.BoxGeometry(5, 3.2, 4.5),
+    stoneMat, 0, 1.6, 0, group
   );
 
-  addMesh(
-    new THREE.BoxGeometry(5.5, 0.45, 4.5),
-    materials.darkStone,
-    0, 3.2, 0,
-    group
+  mesh(
+    new THREE.BoxGeometry(5.5, 0.4, 4.9),
+    sandMat, 0, 3.3, 0, group
   );
 
-  // Door
-  addMesh(
-    new THREE.BoxGeometry(1, 1.9, 0.12),
-    materials.wood,
-    0, 0.95, 2.06,
-    group
+  mesh(
+    new THREE.BoxGeometry(1.1, 2, 0.14),
+    woodMat, 0, 1, 2.31, group
   );
 
-  // Roof detail
-  addMesh(
-    new THREE.BoxGeometry(5.4, 0.25, 4.4),
-    materials.sand,
-    0, 3.5, 0,
-    group
+  mesh(
+    new THREE.BoxGeometry(5.5, 0.2, 4.9),
+    stoneMat, 0, 3.6, 0, group
   );
 }
 
-makeBuilding(-8, -12, 1.2);
-makeBuilding(9, -18, 0.8);
-makeBuilding(-13, 9, 0.9);
-makeBuilding(12, 12, 1);
+createBuilding(-9, -10, 1.2);
+createBuilding(10, -18, 0.85);
+createBuilding(-14, 10, 0.9);
+createBuilding(13, 13, 1.05);
+createBuilding(-27, 20, 0.7);
 
-// Temple platform
+// TEMPLE COURTYARD
+
 const temple = new THREE.Group();
+temple.position.set(0, 0, -28);
 scene.add(temple);
-temple.position.set(0, 0, -27);
 
-addMesh(
-  new THREE.BoxGeometry(18, 1, 13),
-  materials.darkStone,
+mesh(
+  new THREE.BoxGeometry(19, 1, 14),
+  mat("#827963"),
   0, 0.5, 0,
   temple
 );
 
-addMesh(
-  new THREE.BoxGeometry(16, 0.7, 11),
-  materials.stone,
-  0, 1.25, 0,
+mesh(
+  new THREE.BoxGeometry(17, 0.5, 12),
+  stoneMat,
+  0, 1.2, 0,
   temple
 );
 
 for (let i = 0; i < 6; i++) {
-  const x = -6.5 + i * 2.6;
-  addMesh(
-    new THREE.CylinderGeometry(0.35, 0.45, 5, 16),
-    materials.stone,
-    x, 3.8, -4,
+  mesh(
+    new THREE.CylinderGeometry(0.32, 0.42, 5, 18),
+    stoneMat,
+    -6.5 + i * 2.6,
+    3.8,
+    -4,
     temple
   );
 }
 
-addMesh(
-  new THREE.BoxGeometry(17, 0.6, 2),
-  materials.gold,
-  0, 6.4, -4,
+mesh(
+  new THREE.BoxGeometry(18, 0.55, 2),
+  goldMat,
+  0, 6.5, -4,
   temple
 );
 
-// Cross on a distant hill
-const cross = new THREE.Group();
-scene.add(cross);
-cross.position.set(0, 4, -48);
+// DISTANT CROSS
 
-addMesh(
-  new THREE.BoxGeometry(0.7, 8, 0.7),
-  materials.wood,
+const crossGroup = new THREE.Group();
+crossGroup.position.set(0, 4, -52);
+scene.add(crossGroup);
+
+mesh(
+  new THREE.BoxGeometry(0.65, 8, 0.65),
+  woodMat,
   0, 0, 0,
-  cross
+  crossGroup
 );
 
-addMesh(
-  new THREE.BoxGeometry(5, 0.7, 0.7),
-  materials.wood,
+mesh(
+  new THREE.BoxGeometry(4.8, 0.65, 0.65),
+  woodMat,
   0, 1.7, 0,
-  cross
+  crossGroup
 );
 
-// Water area
-const water = addMesh(
-  new THREE.PlaneGeometry(35, 22),
-  materials.water,
-  29, 0.05, -50
-);
-water.rotation.x = -Math.PI / 2;
+// SEA OF GALILEE
 
-// Rocks around the landscape
-for (let i = 0; i < 40; i++) {
-  const rock = addMesh(
-    new THREE.DodecahedronGeometry(0.6 + Math.random(), 0),
-    materials.darkStone,
-    (Math.random() - 0.5) * 80,
-    0.2,
-    (Math.random() - 0.5) * 80
+const lake = mesh(
+  new THREE.PlaneGeometry(42, 28),
+  waterMat,
+  31, 0.03, -53
+);
+
+lake.rotation.x = -Math.PI / 2;
+
+// ROCKS
+
+for (let i = 0; i < 45; i++) {
+  const rock = mesh(
+    new THREE.DodecahedronGeometry(
+      0.4 + Math.random() * 0.7,
+      1
+    ),
+    mat("#938b77"),
+    (Math.random() - 0.5) * 90,
+    0.1,
+    (Math.random() - 0.5) * 90
   );
-  rock.scale.y = 0.7;
+
+  rock.scale.y = 0.65;
 }
 
-// Destination markers
-const markerGroup = new THREE.Group();
-scene.add(markerGroup);
+// DESTINATIONS
 
-const destinations = {
+const markers = new THREE.Group();
+scene.add(markers);
+
+const markerHits = [];
+
+const places = {
   jerusalem: {
     name: "Jerusalem",
-    position: [-5, 0, -15],
-    title: "Welcome to Jerusalem",
-    verseTitle: "Pray for the peace of Jerusalem",
-    verse: "Pray for the peace of Jerusalem: they shall prosper that love thee.",
-    reference: "Psalm 122:6 · KJV",
-    story: "Jerusalem is one of the most important cities in the Bible. Jesus visited Jerusalem, taught the people and spent His final days here."
+    pos: [-5, 0, -15],
+    description: "Jerusalem is central to the story of Jesus. He taught here, visited the temple and spent His final days in this city.",
+    verse: "“Pray for the peace of Jerusalem.” — Psalm 122:6"
   },
+
   bethlehem: {
     name: "Bethlehem",
-    position: [-22, 0, 15],
-    title: "The birthplace of Jesus",
-    verseTitle: "A Saviour is born",
-    verse: "For unto you is born this day in the city of David a Saviour, which is Christ the Lord.",
-    reference: "Luke 2:11 · KJV",
-    story: "Bethlehem is the town where Jesus Christ was born. The birth of Jesus brought a message of hope, peace and salvation to the world."
+    pos: [-22, 0, 16],
+    description: "Bethlehem is remembered as the birthplace of Jesus Christ, the Saviour announced in the Gospel of Luke.",
+    verse: "“For unto you is born this day… a Saviour.” — Luke 2:11"
   },
+
   galilee: {
     name: "Sea of Galilee",
-    position: [28, 0, -47],
-    title: "The Sea of Galilee",
-    verseTitle: "Follow me",
-    verse: "And he saith unto them, Follow me, and I will make you fishers of men.",
-    reference: "Matthew 4:19 · KJV",
-    story: "Jesus taught near the Sea of Galilee. He called His disciples, calmed the storm and performed many miracles in this region."
+    pos: [30, 0, -48],
+    description: "Jesus taught near this lake, called His disciples and performed miracles. It is an important setting in the Gospels.",
+    verse: "“Follow me, and I will make you fishers of men.” — Matthew 4:19"
   },
+
   gethsemane: {
     name: "Gethsemane",
-    position: [18, 0, 5],
-    title: "The Garden of Gethsemane",
-    verseTitle: "Not my will, but thine",
-    verse: "Nevertheless not my will, but thine, be done.",
-    reference: "Luke 22:42 · KJV",
-    story: "In the Garden of Gethsemane, Jesus prayed before His arrest. This place reminds us of faith, obedience and prayer."
+    pos: [18, 0, 7],
+    description: "Jesus prayed in the Garden of Gethsemane before His arrest. The garden reminds readers of prayer and obedience.",
+    verse: "“Not my will, but thine, be done.” — Luke 22:42"
   }
 };
 
-const markerObjects = [];
-
-Object.entries(destinations).forEach(([key, place]) => {
+Object.entries(places).forEach(([id, place]) => {
   const group = new THREE.Group();
-  group.position.set(...place.position);
-  markerGroup.add(group);
+  group.position.set(...place.pos);
+  markers.add(group);
 
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(1.1, 0.07, 8, 40),
-    materials.gold
+  const ring = mesh(
+    new THREE.TorusGeometry(1, 0.07, 8, 32),
+    goldMat,
+    0, 0.12, 0,
+    group
   );
+
   ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.15;
-  group.add(ring);
 
-  const orb = new THREE.Mesh(
-    new THREE.SphereGeometry(0.35, 20, 20),
+  const orb = mesh(
+    new THREE.SphereGeometry(0.34, 20, 20),
     new THREE.MeshStandardMaterial({
-      color: "#f8df9c",
-      emissive: "#9d752d",
-      emissiveIntensity: 0.7
-    })
+      color: "#ffe2a0",
+      emissive: "#9b762e",
+      emissiveIntensity: 0.65
+    }),
+    0, 1.5, 0,
+    group
   );
-  orb.position.y = 1.5;
-  group.add(orb);
 
-  const stem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.035, 0.035, 1.1, 8),
-    materials.gold
+  mesh(
+    new THREE.CylinderGeome
+
+try {
+    new THREE.CylinderGeometry(0.035, 0.035, 1, 8),
+    goldMat,
+    0, 0.8, 0,
+    group
   );
-  stem.position.y = 0.85;
-  group.add(stem);
 
   const hit = new THREE.Mesh(
     new THREE.SphereGeometry(1.4, 12, 12),
     new THREE.MeshBasicMaterial({ visible: false })
   );
+
   hit.position.y = 1;
-  hit.userData.placeKey = key;
+  hit.userData.destination = id;
   group.add(hit);
 
-  markerObjects.push(hit);
+  markerHits.push(hit);
 });
 
-// Player camera
-let yaw = 0;
-let pitch = -0.12;
+// PLAYER AND CAMERA
+
 let playerX = 0;
 let playerZ = 18;
-const keys = {};
-let soundOn = false;
-let audioContext;
+let yaw = 0;
+let pitch = -0.12;
 
 camera.position.set(playerX, 3.5, playerZ);
+camera.rotation.order = "YXZ";
 
-function updateCamera() {
-  camera.rotation.order = "YXZ";
+function updateLook() {
   camera.rotation.y = yaw;
   camera.rotation.x = pitch;
 }
 
-updateCamera();
+// MOVEMENT
 
-function movePlayer() {
-  const speed = 0.18;
+function move() {
   let forward = 0;
-  let side = 0;
+  let sideways = 0;
 
-  if (keys["w"] || keys["arrowup"] || keys.forward) forward += 1;
-  if (keys["s"] || keys["arrowdown"] || keys.backward) forward -= 1;
-  if (keys["a"] || keys["arrowleft"] || keys.left) side -= 1;
-  if (keys["d"] || keys["arrowright"] || keys.right) side += 1;
+  const speed = 0.19;
 
-  const length = Math.hypot(forward, side);
-  if (length > 0) {
-    forward /= length;
-    side /= length;
+  if (keys.w || keys.arrowup || keys.forward) forward++;
+  if (keys.s || keys.arrowdown || keys.backward) forward--;
+  if (keys.a || keys.arrowleft || keys.left) sideways--;
+  if (keys.d || keys.arrowright || keys.right) sideways++;
 
-    playerX += (side * Math.cos(yaw) - forward * Math.sin(yaw)) * speed;
-    playerZ += (side * Math.sin(yaw) + forward * Math.cos(yaw)) * speed;
+  const len = Math.hypot(forward, sideways);
 
-    playerX = THREE.MathUtils.clamp(playerX, -65, 65);
-    playerZ = THREE.MathUtils.clamp(playerZ, -75, 75);
+  if (len) {
+    forward /= len;
+    sideways /= len;
+
+    playerX += (
+      sideways * Math.cos(yaw) -
+      forward * Math.sin(yaw)
+    ) * speed;
+
+    playerZ += (
+      sideways * Math.sin(yaw) +
+      forward * Math.cos(yaw)
+    ) * speed;
   }
+
+  playerX = THREE.MathUtils.clamp(playerX, -70, 70);
+  playerZ = THREE.MathUtils.clamp(playerZ, -85, 85);
 
   camera.position.set(playerX, 3.5, playerZ);
 }
 
-window.addEventListener("keydown", (event) => {
-  const key = event.key.toLowerCase();
+// KEYBOARD CONTROLS
+
+window.addEventListener("keydown", e => {
+  const key = e.key.toLowerCase();
   keys[key] = true;
 
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
-    event.preventDefault();
+  if (key.startsWith("arrow")) {
+    e.preventDefault();
   }
 });
 
-window.addEventListener("keyup", (event) => {
-  keys[event.key.toLowerCase()] = false;
+window.addEventListener("keyup", e => {
+  keys[e.key.toLowerCase()] = false;
 });
 
-// Mobile movement buttons
+// MOBILE MOVEMENT BUTTONS
+
 document.querySelectorAll("[data-move]").forEach(button => {
   const direction = button.dataset.move;
 
-  button.addEventListener("pointerdown", event => {
-    event.preventDefault();
+  button.addEventListener("pointerdown", e => {
+    e.preventDefault();
     keys[direction] = true;
   });
 
@@ -410,31 +908,32 @@ document.querySelectorAll("[data-move]").forEach(button => {
   });
 });
 
-// Drag to look around
+// DRAG TO LOOK AROUND
+
 let dragging = false;
 let lastX = 0;
 let lastY = 0;
 
-renderer.domElement.addEventListener("pointerdown", event => {
+renderer.domElement.addEventListener("pointerdown", e => {
   dragging = true;
-  lastX = event.clientX;
-  lastY = event.clientY;
-  renderer.domElement.setPointerCapture(event.pointerId);
+  lastX = e.clientX;
+  lastY = e.clientY;
+
+  renderer.domElement.setPointerCapture(e.pointerId);
 });
 
-renderer.domElement.addEventListener("pointermove", event => {
+renderer.domElement.addEventListener("pointermove", e => {
   if (!dragging) return;
 
-  const dx = event.clientX - lastX;
-  const dy = event.clientY - lastY;
+  yaw -= (e.clientX - lastX) * 0.004;
+  pitch -= (e.clientY - lastY) * 0.003;
 
-  yaw -= dx * 0.004;
-  pitch -= dy * 0.003;
-  pitch = THREE.MathUtils.clamp(pitch, -1.1, 0.65);
+  pitch = THREE.MathUtils.clamp(pitch, -1, 0.6);
 
-  lastX = event.clientX;
-  lastY = event.clientY;
-  updateCamera();
+  lastX = e.clientX;
+  lastY = e.clientY;
+
+  updateLook();
 });
 
 renderer.domElement.addEventListener("pointerup", () => {
@@ -445,134 +944,106 @@ renderer.domElement.addEventListener("pointercancel", () => {
   dragging = false;
 });
 
-// Select destinations by clicking markers
+// SELECT DESTINATION
+
+function selectDestination(id) {
+  const place = places[id];
+  if (!place) return;
+
+  $("worldPlace").textContent = place.name;
+  $("placeTitle").textContent = place.name;
+  $("placeDescription").textContent = place.description;
+  $("placeVerse").textContent = place.verse;
+
+  document.querySelectorAll(".destination").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.destination === id
+    );
+  });
+
+  playerX = place.pos[0] + 5;
+  playerZ = place.pos[2] + 9;
+
+  yaw = 0;
+  pitch = -0.12;
+
+  camera.position.set(playerX, 3.5, playerZ);
+  updateLook();
+}
+
+document.querySelectorAll(".destination").forEach(button => {
+  button.addEventListener("click", () => {
+    selectDestination(button.dataset.destination);
+  });
+});
+
+// CLICK 3D MARKERS
+
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
-renderer.domElement.addEventListener("click", event => {
+renderer.domElement.addEventListener("click", e => {
+  if (dragging) return;
+
   const rect = renderer.domElement.getBoundingClientRect();
 
-  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(markerObjects);
+
+  const hits = raycaster.intersectObjects(markerHits);
 
   if (hits.length) {
-    selectPlace(hits[0].object.userData.placeKey);
+    selectDestination(hits[0].object.userData.destination);
   }
 });
 
-// UI destination selection
-function selectPlace(key) {
-  const place = destinations[key];
-  if (!place) return;
-
-  document.getElementById("currentPlace").textContent = place.name;
-  document.getElementById("storyTitle").textContent = place.title;
-  document.getElementById("storyText").textContent = place.story;
-  document.getElementById("verseTitle").textContent = place.verseTitle;
-  document.getElementById("verseText").textContent = place.verse;
-  document.getElementById("verseReference").textContent = place.reference;
-
-  document.querySelectorAll(".place-card").forEach(card => {
-    card.classList.toggle("active", card.dataset.place === key);
-  });
-
-  if (soundOn) playChime();
-
-  // Move the player near the selected place
-  playerX = place.position[0] + 5;
-  playerZ = place.position[2] + 9;
-  yaw = 0;
-  pitch = -0.12;
-  camera.position.set(playerX, 3.5, playerZ);
-  updateCamera();
-}
-
-document.querySelectorAll(".place-card").forEach(card => {
-  card.addEventListener("click", () => selectPlace(card.dataset.place));
-});
-
-// Reset
-document.getElementById("resetBtn").addEventListener("click", () => {
-  playerX = 0;
-  playerZ = 18;
-  yaw = 0;
-  pitch = -0.12;
-  camera.position.set(playerX, 3.5, playerZ);
-  updateCamera();
-  document.getElementById("currentPlace").textContent = "The Holy Land";
-});
-
-// Simple optional chime
-function playChime() {
-  try {
-    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
-    if (audioContext.state === "suspended") audioContext.resume();
-
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-
-    oscillator.type = "sine";
-    oscillator.frequency.value = 660;
-    gain.gain.setValueAtTime(0.08, audioContext.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.45);
-
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-    oscillator.start();
-    oscillator.stop(audioContext.currentTime + 0.45);
-  } catch (error) {
-    console.log("Audio is not available on this browser.");
-  }
-}
-
-document.getElementById("soundBtn").addEventListener("click", () => {
-  soundOn = !soundOn;
-  document.getElementById("soundBtn").textContent =
-    soundOn ? "Sound: On" : "Sound: Off";
-
-  if (soundOn) playChime();
-});
-
-// Animation
-const clock = new THREE.Clock();
-
-function animate() {
-  requestAnimationFrame(animate);
-
-  const time = clock.getElapsedTime();
-
-  movePlayer();
-
-  markerGroup.children.forEach((marker, index) => {
-    const orb = marker.children[1];
-    orb.position.y = 1.5 + Math.sin(time * 2 + index) * 0.18;
-    marker.rotation.y = Math.sin(time * 0.5 + index) * 0.15;
-  });
-
-  water.material.color.setHSL(
-    0.52,
-    0.32,
-    0.43 + Math.sin(time) * 0.025
-  );
-
-  renderer.render(scene, camera);
-}
+// RESPONSIVE RESIZE
 
 function resizeWorld() {
-  const width = world.clientWidth;
-  const height = world.clientHeight;
+  const width = worldElement.clientWidth;
+  const height = worldElement.clientHeight;
 
   if (!width || !height) return;
 
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
+
   renderer.setSize(width, height);
 }
 
 window.addEventListener("resize", resizeWorld);
 
-loading.style.display = "none";
-animate();
+// ANIMATION LOOP
+
+const clock = new THREE.Clock();
+
+function animateWorld() {
+  requestAnimationFrame(animateWorld);
+
+  const time = clock.getElapsedTime();
+
+  move();
+
+  markers.children.forEach((group, i) => {
+    const orb = group.children[1];
+    orb.position.y = 1.5 + Math.sin(time * 2 + i) * 0.15;
+  });
+
+  lake.material.color.setHSL(
+    0.52,
+    0.34,
+    0.44 + Math.sin(time) * 0.025
+  );
+
+  renderer.render(scene, camera);
+}
+
+updateLook();
+animateWorld();
+
+// START BIBLE
+
+initBible();
