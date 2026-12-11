@@ -14,17 +14,18 @@
 <body>
 <header class="topbar"><a class="brand" href="index.html"><span class="brand-cross">✝</span><span><strong>Still With Jesus</strong><small>DIGITAL BIBLE LIBRARY</small></span></a><a class="back-link" href="index.html">← Daily Verse</a></header>
 <main class="book-main">
-<section class="intro"><span class="eyebrow">TAMIL EASY READING VERSION · TAM2008</span><h1>பரிசுத்த <em>வேதாகமம்</em></h1><p>பழைய ஏற்பாடும் புதிய ஏற்பாடும் ஒரே இடத்தில். உங்களுக்குப் புரியும் எளிய தமிழில் வாசியுங்கள்.</p></section>
+<section class="intro"><span class="eyebrow">TAMIL EASY READING VERSION · TAM2008</span><h1>பரிசுத்த <em>வேதாகமம்</em></h1><p>ஆதியாகமம் முதல் வெளிப்படுத்தின விசேஷம் வரை முழு வேதாகமத்தையும் வாசியுங்கள்.</p></section>
 <section class="reader-card" aria-label="Tamil Bible reader">
 <div class="bible-toolbar">
+<label>வாசிப்பு முறை<select id="modeSelect"><option value="">முறையைத் தேர்ந்தெடுக்கவும்</option><option value="all">முழு வேதாகமம் · 66 புத்தகங்கள்</option><option value="book">முழு புத்தகம்</option><option value="chapter">குறிப்பிட்ட அதிகாரம்</option></select></label>
 <label>ஏற்பாடு<select id="testamentSelect"><option value="all">அனைத்து புத்தகங்களும்</option><option value="old">பழைய ஏற்பாடு</option><option value="new">புதிய ஏற்பாடு</option></select></label>
-<label>புத்தகம்<select id="bookSelect"><option value="">புத்தகத்தைத் தேர்ந்தெடுக்கவும்</option></select></label>
-<label>அதிகாரம்<select id="chapterSelect" disabled><option value="">அதிகாரம்</option></select></label>
-<label class="search-label">வசனம் தேடுங்கள்<input id="searchInput" type="search" placeholder="சொல் அல்லது வசன எண்"></label>
+<label>புத்தகம்<select id="bookSelect" disabled><option value="">புத்தகத்தைத் தேர்ந்தெடுக்கவும்</option></select></label>
+<label id="chapterField">அதிகாரம்<select id="chapterSelect" disabled><option value="">அதிகாரம்</option></select></label>
+<label class="search-label">வசனம் தேடுங்கள்<input id="searchInput" type="search" placeholder="சொல் அல்லது வசன எண்" disabled></label>
 </div>
-<div class="book-status" id="status" role="status"><strong>வேதாகமத்தைத் திறக்கிறோம்…</strong><span>66 புத்தகங்களின் பட்டியல் தயாராகிறது.</span></div>
+<div class="book-status" id="status" role="status"><strong>வேதாகமத்தைத் திறக்கிறோம்…</strong><span>முழு TAM2008 உரை ஏற்றப்படுகிறது.</span></div>
 <div class="reader-stage" id="readerStage">
-<div class="empty-state" id="emptyState"><div class="empty-book"><span>✝</span><b>பரிசுத்த<br>வேதாகமம்</b><small>TAMIL EASY READING</small></div><h2>வாசிக்கத் தொடங்குங்கள்</h2><p>புத்தகத்தையும் அதிகாரத்தையும் தேர்வு செய்யுங்கள்.</p></div>
+<div class="empty-state" id="emptyState"><div class="empty-book"><span>✝</span><b>பரிசுத்த<br>வேதாகமம்</b><small>TAMIL EASY READING</small></div><h2>வாசிப்பு முறையைத் தேர்ந்தெடுக்கவும்</h2><p>முழு வேதாகமம், முழு புத்தகம் அல்லது ஓர் அதிகாரத்தைத் தேர்ந்தெடுக்கலாம்.</p></div>
 <div id="flipbook" class="flipbook" aria-label="வேதாகமப் பக்கங்கள்"></div>
 </div>
 <div class="reader-controls" id="readerControls" hidden><button id="prevPage" class="control-button" type="button" aria-label="முந்தைய பக்கம்">←</button><span class="page-counter"><span id="currentPage">1</span><i>/</i><span id="totalPages">1</span></span><button id="nextPage" class="control-button primary" type="button" aria-label="அடுத்த பக்கம்">→</button></div>
