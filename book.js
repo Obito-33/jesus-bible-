@@ -126,7 +126,7 @@
       const fragment = document.createDocumentFragment();
       for (let pageNo = 1; pageNo <= pdfDocument.numPages; pageNo++) {
         const page = document.createElement("div");
-        page.className = "pdf-page";
+        page.className = "page pdf-page";
         page.dataset.page = String(pageNo);
         const canvas = document.createElement("canvas");
         canvas.setAttribute("aria-label", "PDF page " + pageNo);
