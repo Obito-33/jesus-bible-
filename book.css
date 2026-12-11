@@ -9,3 +9,17 @@
 footer{min-height:65px;border-top:1px solid var(--line);background:#eee8da;padding:18px clamp(20px,6vw,90px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px}footer span:first-child{font:700 19px "Cormorant Garamond",serif;color:var(--green)}footer a{text-decoration:underline;text-underline-offset:3px;color:var(--green)}
 @media(max-width:700px){.topbar{height:68px}.brand strong{font-size:22px}.book-main{padding:30px 12px 45px}.reader-card{padding:10px}.reader-stage{min-height:440px;padding:20px 2px}.reader-toolbar{align-items:flex-start}.file-area{width:100%;flex-wrap:wrap}.source-link{margin:0 0 2px 2px}.file-name{max-width:calc(100vw - 190px)}.reader-controls{gap:7px}.control-button{min-width:36px;height:36px}.page-counter{min-width:65px}.turn-hint{line-height:1.8}footer{justify-content:center;text-align:center}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* In-site Bible reader */
+.bible-toolbar{display:grid;grid-template-columns:1fr 1.5fr 1fr 1.5fr;gap:12px;padding:4px 2px 18px;border-bottom:1px solid var(--line)}
+.bible-toolbar label{display:flex;flex-direction:column;gap:7px;font:600 11px "Noto Sans Tamil",sans-serif;color:var(--green)}
+.bible-toolbar select,.bible-toolbar input{width:100%;min-width:0;border:1px solid var(--line);background:#fffdf7;border-radius:5px;padding:11px;color:var(--ink);font:12px "Noto Sans Tamil",sans-serif}
+.book-status{display:flex;flex-direction:column;gap:5px;padding:14px 4px;color:var(--green);font:12px/1.8 "Noto Sans Tamil",sans-serif}
+.book-status span{color:var(--muted);font-size:10px}
+.bible-page{position:relative;padding:30px 28px 36px!important;font-family:"Noto Sans Tamil",serif!important;overflow:hidden!important}
+.bible-page h2{font-size:16px;text-align:center;color:var(--green);border-bottom:1px solid #e8dfcc;padding-bottom:12px;margin:0 0 14px}
+.bible-verse{font-size:12px;line-height:2.05;color:#30382f;margin:0 0 7px}
+.bible-verse sup{font-size:9px;color:#9b793e;font-weight:700;margin-right:4px}
+.page-foot{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#a69a81;font-size:8px}
+@media(max-width:760px){.bible-toolbar{grid-template-columns:1fr 1fr}.bible-toolbar .search-label{grid-column:1/-1}.bible-page{padding:22px 18px 32px!important}.bible-verse{font-size:10px;line-height:1.9}}
+@media(max-width:420px){.bible-toolbar{grid-template-columns:1fr}.bible-toolbar .search-label{grid-column:auto}}
