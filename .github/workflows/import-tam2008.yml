@@ -1,0 +1,32 @@
+name: Import TAM2008 Bible text
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download official eBible USFM archive
+        run: |
+          curl --fail --location --retry 3 \
+            https://ebible.org/Scriptures/tam2008_usfm.zip \
+            --output /tmp/tam2008_usfm.zip
+          unzip -t /tmp/tam2008_usfm.zip
+      - name: Convert and validate all 66 books
+        run: python3 scripts/import_tam2008_usfm.py /tmp/tam2008_usfm.zip data/tam2008.json
+      - name: Commit complete reader dataset to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/tam2008.json
+          if git diff --cached --quiet; then
+            echo "TAM2008 data is already up to date."
+          else
+            git commit -m "Add complete TAM2008 Bible reader data"
+            git push origin HEAD:main
+          fi
