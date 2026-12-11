@@ -1,6 +1,11 @@
 name: Import TAM2008 Bible text
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-tam2008.yml'
+      - 'scripts/import_tam2008_usfm.py'
 permissions:
   contents: write
 jobs:
