@@ -11,6 +11,7 @@ let dailyIndex = Math.floor(Date.UTC(today.getFullYear(),today.getMonth(),today.
 let tamilVerse = "";
 let language = "both";
 let bibleDataPromise;
+let dailyLoadToken = 0;
 
 function getBibleData(){
   if(!bibleDataPromise){
@@ -34,21 +35,25 @@ function renderDailyVerse(){
   document.querySelectorAll("[data-language]").forEach(btn=>btn.classList.toggle("active",btn.dataset.language===language));
 }
 async function loadTamilDaily(){
+  const token=++dailyLoadToken;
+  const selectedIndex=dailyIndex;
   tamilVerse="";
   renderDailyVerse();
   try{
     const data=await getBibleData();
-    const item=dailyVerses[dailyIndex];
+    if(token!==dailyLoadToken || selectedIndex!==dailyIndex) return;
+    const item=dailyVerses[selectedIndex];
     const book=data.books[item.book];
     const chapter=book?.chapters?.[item.chapter-1] ?? book?.chapters?.[String(item.chapter)];
     const found=Array.isArray(chapter) ? chapter.find(v=>Number(v.verse ?? v.number)===item.verse) : null;
     if(!found?.text) throw new Error("Tamil verse not found: "+item.book+" "+item.chapter+":"+item.verse);
     tamilVerse=found.text;
   }catch(error){
+    if(token!==dailyLoadToken || selectedIndex!==dailyIndex) return;
     console.error("Daily Tamil verse:",error);
     tamilVerse="தமிழ் வசனத்தை ஏற்ற முடியவில்லை. வேதாகம வாசிப்பில் இந்த வசனத்தைத் திறக்கவும்.";
   }
-  renderDailyVerse();
+  if(token===dailyLoadToken && selectedIndex===dailyIndex) renderDailyVerse();
 }
 document.querySelectorAll("[data-language]").forEach(btn=>btn.addEventListener("click",()=>{language=btn.dataset.language;renderDailyVerse();}));
 $("newVerse").addEventListener("click",()=>{dailyIndex=(dailyIndex+1)%dailyVerses.length;loadTamilDaily();});
