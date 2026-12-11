@@ -23,7 +23,19 @@ if(mode==="chapter"){const c=Number(chapterSelect.value);if(!c)return;const vers
 catch(err){destroyFlip();empty.hidden=false;setStatus("முழு உரையை ஏற்ற முடியவில்லை",err.message);}}
 function refreshControls(){const mode=modeSelect.value;const needsBook=mode==="all"||mode==="book"||mode==="chapter";bookSelect.disabled=!needsBook;testamentSelect.disabled=!needsBook;chapterField.hidden=mode!=="chapter";chapterSelect.disabled=mode!=="chapter"||!bookSelect.value;$("searchInput").disabled=!bible||mode==="";destroyFlip();empty.hidden=false;if(mode==="all"){setStatus("66 புத்தகங்களும் தயாராக உள்ளன","ஏற்பாட்டைத் தேர்ந்தெடுத்து, புத்தகப் பட்டியலில் இருந்து வாசிக்க விரும்பும் புத்தகத்தைத் திறக்கவும்.");}else if(mode==="book"){setStatus("புத்தகத்தைத் தேர்ந்தெடுக்கவும்","தேர்ந்தெடுத்த புத்தகத்தின் அனைத்து அதிகாரங்களும் பக்கங்களாகத் திறக்கும்.");}else if(mode==="chapter"){setStatus("புத்தகத்தையும் அதிகாரத்தையும் தேர்ந்தெடுக்கவும்","குறிப்பிட்ட அதிகாரத்தைப் பக்கங்களாக வாசிக்கலாம்.");}else{setStatus("வாசிப்பு முறையைத் தேர்ந்தெடுக்கவும்","முழு வேதாகமத்தின் 66 புத்தகங்களும் பட்டியலில் கிடைக்கும்.");}}
 modeSelect.addEventListener("change",refreshControls);
-testamentSelect.addEventListener("change",()=>{fillBooks(testamentSelect.value);bookSelect.disabled=!(modeSelect.value==="book"||modeSelect.value==="chapter");});
+testamentSelect.addEventListener("change",()=>{
+  const mode=modeSelect.value;
+  fillBooks(testamentSelect.value);
+  // In "all books" mode, the book selector must remain enabled too.
+  bookSelect.disabled=!(mode==="all"||mode==="book"||mode==="chapter");
+  chapterSelect.disabled=mode!=="chapter"||!bookSelect.value;
+  const selected=books.find(x=>x[0]===bookSelect.value);
+  if(selected) chapterList(selected);
+  if(mode==="all"||mode==="book") {
+    if(selected) openSelection();
+    else setStatus("புத்தகத்தைத் தேர்ந்தெடுக்கவும்","தேர்ந்தெடுத்த ஏற்பாட்டிலுள்ள புத்தகங்களைப் பட்டியலில் காணலாம்.");
+  }
+});
 bookSelect.addEventListener("change",()=>{const b=books.find(x=>x[0]===bookSelect.value);if(!b)return;chapterList(b);chapterSelect.disabled=modeSelect.value!=="chapter";if(modeSelect.value==="all"||modeSelect.value==="book")openSelection();});
 chapterSelect.addEventListener("change",openSelection);
 $("prevPage").addEventListener("click",()=>flip?.flipPrev());$("nextPage").addEventListener("click",()=>flip?.flipNext());
