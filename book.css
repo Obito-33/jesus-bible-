@@ -23,3 +23,12 @@ footer{min-height:65px;border-top:1px solid var(--line);background:#eee8da;paddi
 .page-foot{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#a69a81;font-size:8px}
 @media(max-width:760px){.bible-toolbar{grid-template-columns:1fr 1fr}.bible-toolbar .search-label{grid-column:1/-1}.bible-page{padding:22px 18px 32px!important}.bible-verse{font-size:10px;line-height:1.9}}
 @media(max-width:420px){.bible-toolbar{grid-template-columns:1fr}.bible-toolbar .search-label{grid-column:auto}}
+
+.daily-language{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}
+.daily-language button{border:1px solid var(--line);border-radius:30px;background:#fffdf7;color:var(--green);padding:8px 13px;font:600 10px "DM Sans","Noto Sans Tamil",sans-serif;cursor:pointer}
+.daily-language button.active{background:var(--green);border-color:var(--green);color:#fff}
+.daily-copy blockquote[hidden]{display:none}
+.daily-copy blockquote[lang="ta"]{font-family:"Noto Sans Tamil",sans-serif;line-height:2}
+.daily-copy blockquote[lang="ta"]:not([hidden]){margin-top:10px}
+#chapterField[hidden]{display:none}
+.bible-toolbar select:disabled{opacity:.55;cursor:not-allowed}
