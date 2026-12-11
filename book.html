@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ta">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4efe3">
+  <meta name="description" content="Read your Tamil Bible PDF as a realistic page-turning digital book.">
+  <title>Bible Book | Still With Jesus</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="book.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js" defer></script>
+  <script src="book.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-cross">✝</span><span><strong>Still With Jesus</strong><small>DIGITAL BIBLE LIBRARY</small></span></a>
+    <a class="back-link" href="index.html">← Daily Verse</a>
+  </header>
+  <main class="book-main">
+    <section class="intro">
+      <span class="eyebrow">YOUR PERSONAL READING SPACE</span>
+      <h1>Open the <em>Word.</em></h1>
+      <p>உங்கள் Tamil Simple Bible PDF-ஐ தேர்வு செய்யுங்கள். புத்தகத்தைத் திறந்து, ஒவ்வொரு பக்கமாகத் திருப்பிப் படியுங்கள்.</p>
+    </section>
+
+    <section class="reader-card" aria-label="Digital Bible book reader">
+      <div class="reader-toolbar">
+        <div class="file-area">
+          <label class="upload-button" for="pdfFile">＋ Choose Bible PDF</label>
+          <input id="pdfFile" type="file" accept="application/pdf,.pdf">
+          <span id="fileName" class="file-name">No book selected</span>
+        </div>
+        <a class="source-link" href="https://ebible.org/pdf/tam2008/" target="_blank" rel="noopener noreferrer">Official Tamil 2008 PDFs ↗</a>
+      </div>
+
+      <div class="reader-stage" id="readerStage">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-book"><span>✝</span><b>பரிசுத்த<br>வேதாகமம்</b><small>TAMIL EASY READING</small></div>
+          <h2>Your Bible is waiting</h2>
+          <p>PDF-ஐ தேர்வு செய்ததும் புத்தகம் இங்கே திறக்கும்.</p>
+          <label class="upload-button large" for="pdfFile">Choose PDF to open</label>
+          <small class="privacy-note">உங்கள் PDF இந்த Browser-க்குள்ளேயே வாசிக்கப்படும். எங்கள் Server-க்கு Upload ஆகாது.</small>
+        </div>
+        <div id="flipbook" class="flipbook" aria-label="Page turning Bible book"></div>
+        <div class="loading-state" id="loadingState" hidden><span class="spinner"></span><p id="loadingText">Opening your book…</p></div>
+        <div class="reader-error" id="readerError" role="alert" hidden></div>
+      </div>
+
+      <div class="reader-controls" id="readerControls" hidden>
+        <button id="firstPage" class="control-button" type="button" aria-label="First page">|←</button>
+        <button id="prevPage" class="control-button" type="button" aria-label="Previous page">←</button>
+        <span class="page-counter"><span id="currentPage">1</span><i>/</i><span id="totalPages">1</span></span>
+        <button id="nextPage" class="control-button primary" type="button" aria-label="Next page">→</button>
+        <button id="lastPage" class="control-button" type="button" aria-label="Last page">→|</button>
+      </div>
+      <p class="turn-hint" id="turnHint" hidden>பக்கத்தின் ஓரத்தை இழுக்கவும் அல்லது அம்புக்குறிகளை அழுத்தவும் · Keyboard: ← →</p>
+    </section>
+    <p class="license-note">TAM2008 வேதாகம உரையின் உரிமை அதன் வெளியீட்டாளருக்குச் சொந்தமானது. இந்த Reader உங்கள் சாதனத்தில் உள்ள PDF-ஐ மட்டும் காட்டுகிறது; உரையை மாற்றவோ அல்லது நகலெடுத்து எங்கள் தளத்தில் வழங்கவோ இல்லை.</p>
+  </main>
+  <footer><span>✝ Still With Jesus</span><a href="index.html">Return to Daily Verse</a><span>Faith · Peace · Hope</span></footer>
+</body>
+</html>
