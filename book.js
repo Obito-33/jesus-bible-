@@ -1,196 +1,21 @@
 (() => {
-  const $ = id => document.getElementById(id);
-  const fileInput = $("pdfFile");
-  const stage = $("readerStage");
-  const empty = $("emptyState");
-  const loading = $("loadingState");
-  const loadingText = $("loadingText");
-  const errorBox = $("readerError");
-  const flipbookEl = $("flipbook");
-  const controls = $("readerControls");
-  let pageFlip = null;
-  let pdfDocument = null;
-  let renderTasks = new Map();
-  let renderScale = 1.35;
-
-  if (window.pdfjsLib) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-  }
-
-  function showError(message) {
-    loading.hidden = true;
-    errorBox.textContent = message;
-    errorBox.hidden = false;
-  }
-
-  function updateControls() {
-    if (!pageFlip) return;
-    const current = pageFlip.getCurrentPageIndex();
-    const total = pageFlip.getPageCount();
-    $("currentPage").textContent = Math.min(current + 1, total);
-    $("totalPages").textContent = total;
-    $("firstPage").disabled = current <= 0;
-    $("prevPage").disabled = current <= 0;
-    $("nextPage").disabled = current >= total - 1;
-    $("lastPage").disabled = current >= total - 1;
-  }
-
-  async function renderPage(pageNumber, canvas) {
-    if (!pdfDocument || canvas.dataset.rendered === "true" || renderTasks.has(pageNumber)) return;
-    try {
-      const page = await pdfDocument.getPage(pageNumber);
-      const viewport = page.getViewport({ scale: renderScale });
-      const context = canvas.getContext("2d", { alpha: false });
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-      const task = page.render({ canvasContext: context, viewport, background: "#fffdf5" });
-      renderTasks.set(pageNumber, task);
-      await task.promise;
-      canvas.dataset.rendered = "true";
-    } catch (error) {
-      if (error?.name !== "RenderingCancelledException") console.warn("Page render issue", pageNumber, error);
-    } finally {
-      renderTasks.delete(pageNumber);
-    }
-  }
-
-  function renderNearbyPages() {
-    if (!pageFlip || !pdfDocument) return;
-    const current = pageFlip.getCurrentPageIndex();
-    const targets = [current, current + 1, current - 1, current + 2, current - 2];
-    targets.forEach(index => {
-      if (index < 0 || index >= pdfDocument.numPages) return;
-      const canvas = flipbookEl.querySelector('[data-page="' + (index + 1) + '"] canvas');
-      if (canvas) renderPage(index + 1, canvas);
-    });
-  }
-
-  function cleanupOldCanvases() {
-    if (!pageFlip) return;
-    const current = pageFlip.getCurrentPageIndex();
-    flipbookEl.querySelectorAll(".pdf-page").forEach((node, index) => {
-      if (Math.abs(index - current) > 4) {
-        const canvas = node.querySelector("canvas");
-        if (canvas && canvas.dataset.rendered === "true") {
-          const ctx = canvas.getContext("2d");
-          ctx && ctx.clearRect(0, 0, canvas.width, canvas.height);
-          canvas.width = 0;
-          canvas.height = 0;
-          delete canvas.dataset.rendered;
-        }
-      }
-    });
-  }
-
-  async function openPdf(file) {
-    if (!file) return;
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      showError("PDF file மட்டும் தேர்வு செய்யுங்கள்.");
-      return;
-    }
-    if (file.size > 250 * 1024 * 1024) {
-      showError("இந்த Reader-ல் 250 MB வரை PDF தேர்வு செய்யலாம். சிறிய PDF அல்லது book-part PDF பயன்படுத்துங்கள்.");
-      return;
-    }
-    if (!window.pdfjsLib || !window.St) {
-      showError("Book Reader libraries load ஆகவில்லை. Internet connection சரிபார்த்து page-ஐ refresh செய்யுங்கள்.");
-      return;
-    }
-
-    if (pageFlip) {
-      pageFlip.destroy();
-      pageFlip = null;
-    }
-    flipbookEl.innerHTML = "";
-    flipbookEl.classList.remove("ready");
-    controls.hidden = true;
-    $("turnHint").hidden = true;
-    errorBox.hidden = true;
-    empty.hidden = true;
-    loading.hidden = false;
-    loadingText.textContent = "PDF-ஐ திறக்கிறோம்…";
-    $("fileName").textContent = file.name;
-
-    try {
-      const data = await file.arrayBuffer();
-      pdfDocument = await pdfjsLib.getDocument({ data }).promise;
-      const firstPage = await pdfDocument.getPage(1);
-      const initialViewport = firstPage.getViewport({ scale: 1 });
-      const aspect = initialViewport.width / initialViewport.height;
-      const mobile = window.matchMedia("(max-width: 700px)").matches;
-      const pageWidth = mobile ? Math.min(340, Math.floor((stage.clientWidth - 30) / 1.08)) : Math.min(440, Math.floor((stage.clientWidth - 100) / 2));
-      const pageHeight = Math.round(pageWidth / aspect);
-      renderScale = Math.min(2, Math.max(1.1, 1500 / Math.max(initialViewport.width, initialViewport.height)));
-
-      loadingText.textContent = pdfDocument.numPages + " pages கொண்ட புத்தகத்தை அமைக்கிறோம்…";
-      const fragment = document.createDocumentFragment();
-      for (let pageNo = 1; pageNo <= pdfDocument.numPages; pageNo++) {
-        const page = document.createElement("div");
-        page.className = "page pdf-page";
-        page.dataset.page = String(pageNo);
-        const canvas = document.createElement("canvas");
-        canvas.setAttribute("aria-label", "PDF page " + pageNo);
-        page.appendChild(canvas);
-        fragment.appendChild(page);
-      }
-      flipbookEl.appendChild(fragment);
-      flipbookEl.style.width = (pageWidth * 2) + "px";
-      flipbookEl.style.height = pageHeight + "px";
-      flipbookEl.classList.add("ready");
-
-      pageFlip = new St.PageFlip(flipbookEl, {
-        width: pageWidth,
-        height: pageHeight,
-        size: "fixed",
-        minWidth: 240,
-        maxWidth: pageWidth,
-        minHeight: 300,
-        maxHeight: pageHeight,
-        showCover: true,
-        usePortrait: true,
-        mobileScrollSupport: false,
-        maxShadowOpacity: 0.42,
-        flippingTime: 850,
-        drawShadow: true,
-        useMouseEvents: true,
-        startPage: 0,
-        autoSize: false
-      });
-      pageFlip.loadFromHTML(flipbookEl.querySelectorAll(".pdf-page"));
-      pageFlip.on("flip", () => {
-        updateControls();
-        renderNearbyPages();
-        cleanupOldCanvases();
-      });
-      loading.hidden = true;
-      controls.hidden = false;
-      $("turnHint").hidden = false;
-      updateControls();
-      renderNearbyPages();
-      // Render first spread eagerly so the book opens with visible pages.
-      await Promise.all([renderPage(1, flipbookEl.querySelector('[data-page="1"] canvas')), pdfDocument.numPages > 1 ? renderPage(2, flipbookEl.querySelector('[data-page="2"] canvas')) : Promise.resolve()]);
-    } catch (error) {
-      console.error(error);
-      showError("இந்த PDF-ஐ திறக்க முடியவில்லை. வேறு PDF முயற்சி செய்யுங்கள். (" + (error?.message || "Unknown error") + ")");
-      empty.hidden = false;
-      flipbookEl.classList.remove("ready");
-    }
-  }
-
-  fileInput.addEventListener("change", event => openPdf(event.target.files?.[0]));
-  $("firstPage").addEventListener("click", () => pageFlip?.turnToPage(0));
-  $("prevPage").addEventListener("click", () => pageFlip?.flipPrev());
-  $("nextPage").addEventListener("click", () => pageFlip?.flipNext());
-  $("lastPage").addEventListener("click", () => pageFlip?.turnToPage(pageFlip.getPageCount() - 1));
-
-  window.addEventListener("keydown", event => {
-    if (!pageFlip || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === "ArrowRight") pageFlip.flipNext();
-    if (event.key === "ArrowLeft") pageFlip.flipPrev();
-  });
-
-  window.addEventListener("beforeunload", () => {
-    if (pageFlip) pageFlip.destroy();
-    renderTasks.forEach(task => task.cancel());
-  });
+const books=[
+["GEN","ஆதியாகமம்",50,"old"],["EXO","யாத்திராகமம்",40,"old"],["LEV","லேவியராகமம்",27,"old"],["NUM","எண்ணாகமம்",36,"old"],["DEU","உபாகமம்",34,"old"],["JOS","யோசுவா",24,"old"],["JDG","நியாயாதிபதிகள்",21,"old"],["RUT","ரூத்",4,"old"],["1SA","1 சாமுவேல்",31,"old"],["2SA","2 சாமுவேல்",24,"old"],["1KI","1 இராஜாக்கள்",22,"old"],["2KI","2 இராஜாக்கள்",25,"old"],["1CH","1 நாளாகமம்",29,"old"],["2CH","2 நாளாகமம்",36,"old"],["EZR","எஸ்றா",10,"old"],["NEH","நெகேமியா",13,"old"],["EST","எஸ்தர்",10,"old"],["JOB","யோபு",42,"old"],["PSA","சங்கீதம்",150,"old"],["PRO","நீதிமொழிகள்",31,"old"],["ECC","பிரசங்கி",12,"old"],["SNG","உன்னதப்பாட்டு",8,"old"],["ISA","ஏசாயா",66,"old"],["JER","எரேமியா",52,"old"],["LAM","புலம்பல்",5,"old"],["EZK","எசேக்கியேல்",48,"old"],["DAN","தானியேல்",12,"old"],["HOS","ஓசியா",14,"old"],["JOL","யோவேல்",3,"old"],["AMO","ஆமோஸ்",9,"old"],["OBA","ஒபதியா",1,"old"],["JON","யோனா",4,"old"],["MIC","மீகா",7,"old"],["NAM","நாகூம்",3,"old"],["HAB","ஆபகூக்",3,"old"],["ZEP","செப்பனியா",3,"old"],["HAG","ஆகாய்",2,"old"],["ZEC","சகரியா",14,"old"],["MAL","மல்கியா",4,"old"],
+["MAT","மத்தேயு",28,"new"],["MRK","மாற்கு",16,"new"],["LUK","லூக்கா",24,"new"],["JHN","யோவான்",21,"new"],["ACT","அப்போஸ்தலர் நடபடிகள்",28,"new"],["ROM","ரோமர்",16,"new"],["1CO","1 கொரிந்தியர்",16,"new"],["2CO","2 கொரிந்தியர்",13,"new"],["GAL","கலாத்தியர்",6,"new"],["EPH","எபேசியர்",6,"new"],["PHP","பிலிப்பியர்",4,"new"],["COL","கொலோசெயர்",4,"new"],["1TH","1 தெசலோனிக்கேயர்",5,"new"],["2TH","2 தெசலோனிக்கேயர்",3,"new"],["1TI","1 தீமோத்தேயு",6,"new"],["2TI","2 தீமோத்தேயு",4,"new"],["TIT","தீத்து",3,"new"],["PHM","பிலேமோன்",1,"new"],["HEB","எபிரெயர்",13,"new"],["JAS","யாக்கோபு",5,"new"],["1PE","1 பேதுரு",5,"new"],["2PE","2 பேதுரு",3,"new"],["1JN","1 யோவான்",5,"new"],["2JN","2 யோவான்",1,"new"],["3JN","3 யோவான்",1,"new"],["JUD","யூதா",1,"new"],["REV","வெளிப்படுத்தின விசேஷம்",22,"new"]];
+const $=id=>document.getElementById(id), bookSelect=$("bookSelect"), chapterSelect=$("chapterSelect"), status=$("status"), empty=$("emptyState"), flipbook=$("flipbook"), controls=$("readerControls");
+let bible=null,flip=null;
+function setStatus(title,detail){status.innerHTML='<strong>'+title+'</strong><span>'+detail+'</span>';}
+function fillBooks(filter="all"){const selected=bookSelect.value;bookSelect.innerHTML='<option value="">புத்தகத்தைத் தேர்ந்தெடுக்கவும்</option>';books.filter(b=>filter==="all"||b[3]===filter).forEach(b=>{const o=document.createElement("option");o.value=b[0];o.textContent=b[1];bookSelect.append(o);});if(books.some(b=>b[0]===selected))bookSelect.value=selected;}
+function updateChapters(){const b=books.find(x=>x[0]===bookSelect.value);chapterSelect.innerHTML='<option value="">அதிகாரம்</option>';chapterSelect.disabled=!b;if(!b)return;for(let i=1;i<=b[2];i++){const o=document.createElement("option");o.value=i;o.textContent="அதிகாரம் "+i;chapterSelect.append(o);}chapterSelect.value="1";openChapter();}
+function getVerses(bookId,chapter){if(!bible)return null;const b=bible.books?.[bookId]||bible.books?.find?.(x=>x.id===bookId);if(!b)return null;return b.chapters?.[chapter-1]||b.chapters?.[String(chapter)]||null;}
+function destroyFlip(){if(flip){flip.destroy();flip=null;}flipbook.innerHTML="";controls.hidden=true;$("turnHint").hidden=true;}
+function renderPages(verses,book,chapter){destroyFlip();empty.hidden=true;const chunks=[];for(let i=0;i<verses.length;i+=18)chunks.push(verses.slice(i,i+18));if(!chunks.length){setStatus("இந்த அதிகாரத்தில் வசனங்கள் இல்லை.","தரவுக் கோப்பின் அமைப்பைச் சரிபார்க்கவும்.");return;}chunks.forEach((chunk,index)=>{const page=document.createElement("div");page.className="page bible-page";const head=document.createElement("h2");head.textContent=book[1]+" · "+chapter;page.append(head);chunk.forEach(v=>{const p=document.createElement("p");p.className="bible-verse";const n=document.createElement("sup");n.textContent=v.verse??v.number??"";p.append(n,document.createTextNode(" "+(v.text??v)));page.append(p);});const foot=document.createElement("small");foot.className="page-foot";foot.textContent="Still With Jesus · "+(index+1);page.append(foot);flipbook.append(page);});flipbook.classList.add("ready");const w=Math.min(430,Math.max(270,Math.floor(($("readerStage").clientWidth-70)/2))),h=Math.round(w*1.42);flip=new St.PageFlip(flipbook,{width:w,height:h,size:"fixed",minWidth:250,maxWidth:w,minHeight:350,maxHeight:h,showCover:false,usePortrait:true,mobileScrollSupport:true,maxShadowOpacity:.35,flippingTime:700,autoSize:false});flip.loadFromHTML(flipbook.querySelectorAll(".bible-page"));flip.on("flip",updateControls);controls.hidden=false;$("turnHint").hidden=false;updateControls();setStatus(book[1]+" · அதிகாரம் "+chapter,verses.length+" வசனங்கள்");}
+function updateControls(){if(!flip)return;const p=flip.getCurrentPageIndex(),total=flip.getPageCount();$("currentPage").textContent=p+1;$("totalPages").textContent=total;$("prevPage").disabled=p===0;$("nextPage").disabled=p>=total-1;}
+function openChapter(){const b=books.find(x=>x[0]===bookSelect.value),ch=Number(chapterSelect.value);if(!b||!ch)return;const verses=getVerses(b[0],ch);if(!verses){setStatus("TAM2008 உரைத் தரவு இன்னும் இணைக்கப்படவில்லை.","முழு உரைக்கான அனுமதி கிடைத்ததாக நீங்கள் தெரிவித்துள்ளீர்கள். இப்போது வெளியீட்டாளர் வழங்கிய அசல் USFM/USFX/SQL கோப்பை data/tam2008.json வடிவில் ஒருங்கிணைக்க வேண்டும்.");empty.hidden=false;destroyFlip();return;}renderPages(verses,b,ch);}
+$("testamentSelect").addEventListener("change",e=>fillBooks(e.target.value));bookSelect.addEventListener("change",updateChapters);chapterSelect.addEventListener("change",openChapter);
+$("prevPage").addEventListener("click",()=>flip?.flipPrev());$("nextPage").addEventListener("click",()=>flip?.flipNext());
+$("searchInput").addEventListener("input",e=>{if(!bible)return;const q=e.target.value.trim();if(!q)return;let found=null;for(const b of books){const data=bible.books?.[b[0]]||bible.books?.find?.(x=>x.id===b[0]);if(!data)continue;for(let c=0;c<(data.chapters?.length||0);c++){const verses=data.chapters[c]||[];const v=verses.find(v=>String(v.text??v).includes(q)||String(v.verse??v.number??"")===q);if(v){found={b,c:c+1};break;}}if(found)break;}if(found){bookSelect.value=found.b[0];updateChapterOptions(found.c);}});
+function updateChapterOptions(ch){const b=books.find(x=>x[0]===bookSelect.value);if(!b)return;chapterSelect.innerHTML="";for(let i=1;i<=b[2];i++){const o=document.createElement("option");o.value=i;o.textContent="அதிகாரம் "+i;chapterSelect.append(o);}chapterSelect.disabled=false;chapterSelect.value=String(ch);openChapter();}
+window.addEventListener("keydown",e=>{if(!flip||["INPUT","SELECT"].includes(document.activeElement.tagName))return;if(e.key==="ArrowRight")flip.flipNext();if(e.key==="ArrowLeft")flip.flipPrev();});
+fillBooks();fetch("data/tam2008.json").then(r=>{if(!r.ok)throw Error("not found");return r.json();}).then(data=>{bible=data;setStatus("TAM2008 வேதாகமத் தரவு ஏற்றப்பட்டது.","புத்தகத்தைத் தேர்ந்தெடுத்து வாசிக்கத் தொடங்குங்கள்.");}).catch(()=>setStatus("66 புத்தகங்களின் பட்டியல் தயார்.","முழு TAM2008 வசன உரை இன்னும் திட்டக் கோப்புகளில் சேர்க்கப்படவில்லை. வெளியீட்டாளர் வழங்கிய உரைத் தொகுப்பு கிடைத்ததும் இங்கேயே வாசிக்கலாம்."));
 })();
