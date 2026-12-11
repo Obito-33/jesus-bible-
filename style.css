@@ -60,3 +60,12 @@ button{font:inherit}
 @media(max-width:760px){.site-header{height:70px}.brand strong{font-size:23px}.hero{grid-template-columns:1fr;padding-top:48px;gap:35px}.hero-art{height:270px}.daily-card{padding:27px 22px}.daily-card h2{font-size:26px}.daily-card blockquote{font-size:23px}.daily-mark{font-size:58px;padding:0 0 0 10px}.reading-card{grid-template-columns:1fr;gap:25px}.book-visual{min-height:280px}.book-cover{width:175px;height:245px}.section-intro h2{font-size:34px}.reading-section{padding-bottom:65px}}
 @media(max-width:420px){.header-link{font-size:8px;letter-spacing:.8px}.brand-cross{font-size:30px}.brand strong{font-size:21px}.brand small{font-size:7px}.hero h1{font-size:62px}.daily-card{align-items:flex-start}.daily-mark{font-size:42px}.daily-card h2{font-size:22px}.daily-card blockquote{font-size:21px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
+
+/* Bilingual daily verse controls */
+.daily-language{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.daily-language button{border:1px solid var(--line);border-radius:30px;background:var(--paper);color:var(--green);padding:8px 14px;font:600 11px "DM Sans","Noto Sans Tamil",sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.daily-language button.active{background:var(--green);border-color:var(--green);color:#fff}
+.daily-copy blockquote[hidden]{display:none}
+.daily-copy blockquote[lang="ta"]{font-family:"Noto Sans Tamil",sans-serif;line-height:2}
+.daily-copy blockquote[lang="ta"]:not([hidden]){margin-top:10px}
+@media(max-width:760px){.daily-language{gap:6px}.daily-language button{padding:8px 11px;font-size:10px}}
