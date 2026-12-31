@@ -5,9 +5,23 @@ const books=[
 ["MAT","மத்தேயு",28,"new"],["MRK","மாற்கு",16,"new"],["LUK","லூக்கா",24,"new"],["JHN","யோவான்",21,"new"],["ACT","அப்போஸ்தலர் நடபடிகள்",28,"new"],["ROM","ரோமர்",16,"new"],["1CO","1 கொரிந்தியர்",16,"new"],["2CO","2 கொரிந்தியர்",13,"new"],["GAL","கலாத்தியர்",6,"new"],["EPH","எபேசியர்",6,"new"],["PHP","பிலிப்பியர்",4,"new"],["COL","கொலோசெயர்",4,"new"],["1TH","1 தெசலோனிக்கேயர்",5,"new"],["2TH","2 தெசலோனிக்கேயர்",3,"new"],["1TI","1 தீமோத்தேயு",6,"new"],["2TI","2 தீமோத்தேயு",4,"new"],["TIT","தீத்து",3,"new"],["PHM","பிலேமோன்",1,"new"],["HEB","எபிரெயர்",13,"new"],["JAS","யாக்கோபு",5,"new"],["1PE","1 பேதுரு",5,"new"],["2PE","2 பேதுரு",3,"new"],["1JN","1 யோவான்",5,"new"],["2JN","2 யோவான்",1,"new"],["3JN","3 யோவான்",1,"new"],["JUD","யூதா",1,"new"],["REV","வெளிப்படுத்தின விசேஷம்",22,"new"]];
 const $=id=>document.getElementById(id);
 const stage=$("readerStage"),empty=$("emptyState"),pages=$("flipbook"),controls=$("readerControls");
-let bible=null,pageItems=[],pageIndex=0,selectedTestament="old",selectedBook=null;
+let bible=null,pageItems=[],pageIndex=0,selectedTestament="old",selectedBook=null;const bookCache=new Map();const bookLoads=new Map();
 function status(title,detail){const s=$("status");s.replaceChildren();const a=document.createElement("strong"),b=document.createElement("span");a.textContent=title;b.textContent=detail;s.append(a,b);}
-function dataFor(id){if(!bible)return null;const source=bible.books||bible.data?.books||{};return source[id]||source[id.toLowerCase()]||Object.entries(source).find(([key])=>key.toUpperCase()===id)?.[1]||null;}
+function dataFor(id){return bookCache.get(id)||null;}
+async function fetchBook(meta){
+ const id=meta[0];
+ if(bookCache.has(id))return bookCache.get(id);
+ if(bookLoads.has(id))return bookLoads.get(id);
+ const task=(async()=>{
+  const response=await fetch("./data/books/"+id+".json?v=20261231h",{cache:"force-cache",headers:{Accept:"application/json"}});
+  if(!response.ok)throw Error("புத்தகத் தரவு கிடைக்கவில்லை (HTTP "+response.status+").");
+  const data=await response.json();
+  if(!data||!Array.isArray(data.chapters))throw Error("புத்தகத் தரவின் வடிவம் சரியாக இல்லை.");
+  bookCache.set(id,data);return data;
+ })();
+ bookLoads.set(id,task);
+ try{return await task;}finally{bookLoads.delete(id);}
+}
 function showTestaments(){$("testamentPicker").hidden=false;$("bookBrowser").hidden=true;$("readingView").hidden=true;selectedBook=null;}
 function showBooks(kind){
  selectedTestament=kind;$("testamentPicker").hidden=true;$("bookBrowser").hidden=false;$("readingView").hidden=true;
@@ -52,17 +66,22 @@ function paginateBook(meta,data){
  if(pageItems.length===1)throw Error(meta[1]+" புத்தகத்தில் வாசிக்க வசனங்கள் இல்லை.");
  pageIndex=0;drawPage();
 }
-function openBook(meta){
+async function openBook(meta){
  selectedBook=meta;$("bookBrowser").hidden=true;$("readingView").hidden=false;
  $("readingTestament").textContent=meta[3]==="old"?"பழைய ஏற்பாடு":"புதிய ஏற்பாடு";
- clearPages();empty.hidden=false;
- if(!bible){status("வேதாகமத் தரவு ஏற்றப்படுகிறது…","தரவு தயாரானதும் "+meta[1]+" தானாகத் திறக்கும்.");return;}
+ clearPages();empty.hidden=false;status("“"+meta[1]+"” புத்தகம் ஏற்றப்படுகிறது…","இந்தப் புத்தகத்தின் உரை மட்டும் பதிவிறக்கப்படுகிறது. தயவுசெய்து காத்திருக்கவும்.");
  try{
-  const data=dataFor(meta[0]);if(!data||!Array.isArray(data.chapters))throw Error(meta[1]+" புத்தகத் தரவு கிடைக்கவில்லை.");
+  const data=await fetchBook(meta);
+  if(selectedBook!==meta)return;
   paginateBook(meta,data);
   const count=data.chapters.reduce((n,x)=>n+(Array.isArray(x)?x.length:0),0);
   status(meta[1],data.chapters.length+" அதிகாரங்கள் · "+count.toLocaleString("ta-IN")+" வசனங்கள்");
- }catch(e){clearPages();status("புத்தகத்தைத் திறக்க முடியவில்லை",e.message);}
+ }catch(e){
+  if(selectedBook!==meta)return;
+  clearPages();empty.hidden=false;status("புத்தகத்தை ஏற்ற முடியவில்லை",e.message||"இணைய இணைப்பைச் சரிபார்க்கவும்.");
+  const retry=document.createElement("button");retry.type="button";retry.textContent="மீண்டும் முயற்சி செய்";retry.className="control-button primary";retry.addEventListener("click",()=>{bookLoads.delete(meta[0]);openBook(meta);});$("status").append(retry);
+  console.error("Bible book load error:",meta[0],e);
+ }
 }
 document.querySelectorAll("[data-testament]").forEach(button=>button.addEventListener("click",()=>showBooks(button.dataset.testament)));
 $("backToTestaments").addEventListener("click",showTestaments);
@@ -71,29 +90,6 @@ $("prevPage").addEventListener("click",()=>{if(pageIndex>0){pageIndex--;drawPage
 $("nextPage").addEventListener("click",()=>{if(pageIndex<pageItems.length-1){pageIndex++;drawPage();}});
 window.addEventListener("keydown",e=>{if($("readingView").hidden||["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))return;if(e.key==="ArrowRight")$("nextPage").click();if(e.key==="ArrowLeft")$("prevPage").click();});
 showTestaments();
-async function loadBible(){
- status("வேதாகமம் ஏற்றப்படுகிறது…","TAM2008 முழு உரை பாதுகாப்பாக ஏற்றப்படுகிறது. தயவுசெய்து காத்திருக்கவும்.");
- const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),45000);
- try{
-  const url=new URL("./data/tam2008.json",document.baseURI);
-  const response=await fetch(url.href,{cache:"no-store",signal:controller.signal,headers:{Accept:"application/json"}});
-  if(!response.ok)throw Error("தரவு சேவையகம் பதிலளிக்கவில்லை (HTTP "+response.status+").");
-  const data=await response.json();
-  const source=data.books||data.data?.books;
-  if(!source||typeof source!=="object")throw Error("வேதாகமத் தரவின் வடிவம் சரியாக இல்லை (books காணவில்லை).");
-  const ids=books.map(b=>b[0]);
-  const missing=ids.filter(id=>!source[id]&&!source[id.toLowerCase()]&&!Object.keys(source).some(k=>k.toUpperCase()===id));
-  if(missing.length)throw Error("சில புத்தகத் தரவுகள் இல்லை: "+missing.slice(0,5).join(", "));
-  bible={...data,books:source};
-  status("வேதாகமம் தயாராக உள்ளது","66 புத்தகங்களும் சரிபார்க்கப்பட்டன. இப்போது வாசிக்கலாம்.");
-  if(selectedBook)openBook(selectedBook);
- }catch(e){
-  const message=e.name==="AbortError"?"தரவு ஏற்ற 45 விநாடிகளுக்கு மேல் ஆனது. இணைய இணைப்பைச் சரிபார்க்கவும்.":(e.message||"தெரியாத பிழை");
-  status("வேதாகமத்தை ஏற்ற முடியவில்லை",message);
-  const retry=document.createElement("button");retry.type="button";retry.textContent="மீண்டும் முயற்சி செய்";retry.className="control-button primary";retry.addEventListener("click",loadBible);$("status").append(retry);
-  console.error("TAM2008 load error:",e);
- }finally{clearTimeout(timeout);}
-}
-loadBible();
+// Books are loaded individually on demand; no multi-megabyte Bible download at startup.
+status("வேதாகம நூலகம் தயாராக உள்ளது","ஒரு புத்தகத்தைத் தேர்ந்தெடுத்ததும் அந்தப் புத்தகம் மட்டும் வேகமாக ஏற்றப்படும்.");
 })();
