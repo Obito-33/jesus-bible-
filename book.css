@@ -80,3 +80,48 @@ footer{background:#eee5fa;border-top-color:#e2d4f1}footer span:first-child,foote
 .book-status{min-height:64px}
 @media(max-width:700px){#flipbook .bible-page{min-height:500px;padding:22px 18px 38px!important;border-radius:10px}#flipbook .bible-verse{font-size:12px;line-height:2.05}}
 @media(max-width:390px){#flipbook .bible-page{min-height:460px;padding:18px 14px 36px!important}#flipbook .bible-verse{font-size:11px;line-height:1.95}}
+
+
+/* Premium two-step Bible library and full-book reading experience */
+.testament-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;padding:clamp(8px,2vw,22px) 0 8px}
+.testament-card{position:relative;isolation:isolate;overflow:hidden;min-height:270px;padding:34px 30px;border:1px solid #e7d8f6;border-radius:22px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:13px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#32134f,#67399a 60%,#8a5ac0);box-shadow:0 18px 38px rgba(68,35,101,.17);transition:transform .25s,box-shadow .25s}
+.testament-card:before{content:"";position:absolute;z-index:-1;width:260px;height:260px;right:-85px;top:-95px;border:1px solid #ffffff38;border-radius:50%;box-shadow:0 0 0 22px #ffffff0c,0 0 0 48px #ffffff08}
+.testament-card:after{content:"";position:absolute;z-index:-1;inset:12px;border:1px solid #ffffff35;border-radius:15px;pointer-events:none}
+.testament-card:hover{transform:translateY(-5px);box-shadow:0 25px 48px rgba(68,35,101,.25)}
+.testament-card.new-testament{background:linear-gradient(135deg,#201a50,#493c91 60%,#7765bd)}
+.testament-symbol{font-size:28px;color:#f1d9a7}
+.testament-kicker{font:700 9px "DM Sans",sans-serif;letter-spacing:2.8px;color:#e6d4ff}
+.testament-card strong{font:600 clamp(25px,4vw,34px) "Noto Sans Tamil",sans-serif;color:#fff}
+.testament-card small{font:11px/1.9 "Noto Sans Tamil",sans-serif;color:#e9def7}
+.testament-cta{display:flex;align-items:center;gap:18px;margin-top:10px;font:600 11px "Noto Sans Tamil",sans-serif;color:#f4dfb5}
+.testament-cta b{font:20px "DM Sans",sans-serif}
+.book-browser{padding:8px 0 12px}
+.browser-heading{position:relative;padding:6px 0 22px;text-align:center}
+.back-to-testaments{border:1px solid #e5d8f2;background:#fff;color:#5a2a88;border-radius:999px;padding:10px 16px;font:600 11px "Noto Sans Tamil",sans-serif;cursor:pointer;transition:background .2s,transform .2s}
+.back-to-testaments:hover{background:#f3eaff;transform:translateY(-1px)}
+.browser-heading>.back-to-testaments{position:absolute;left:0;top:4px}
+.browser-heading>span{display:block;font:700 9px "DM Sans",sans-serif;letter-spacing:2.2px;color:#9a75c5}
+.browser-heading h2{margin:12px 0 5px;font:600 25px "Noto Sans Tamil",sans-serif;color:#49216e}
+.browser-heading p{margin:0;font:11px/1.9 "Noto Sans Tamil",sans-serif;color:#82738e}
+.book-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.book-tile{position:relative;min-height:112px;padding:17px 16px 15px;border:1px solid #e9def3;border-radius:14px;background:linear-gradient(145deg,#fff,#fbf7ff);text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:6px;cursor:pointer;box-shadow:0 5px 16px #512b7510;transition:transform .2s,border-color .2s,box-shadow .2s}
+.book-tile:hover{transform:translateY(-3px);border-color:#b997dc;box-shadow:0 12px 25px #512b7518}
+.book-number{font:700 9px "DM Sans",sans-serif;letter-spacing:1.5px;color:#a889c9}
+.book-tile strong{font:600 15px "Noto Sans Tamil",sans-serif;color:#45205f;line-height:1.6;padding-right:15px}
+.book-tile small{font:10px "Noto Sans Tamil",sans-serif;color:#9688a1}
+.book-arrow{position:absolute;right:13px;top:13px;color:#aa8acb;font-size:16px}
+.reading-view{padding-top:2px}
+.reading-topline{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 0 12px}
+.reading-topline>span{font:700 9px "DM Sans",sans-serif;letter-spacing:1.6px;color:#9a75c5}
+.reading-view .book-status{margin:0 0 12px}
+.reading-view .reader-stage{margin-top:0}
+#flipbook .book-cover-page{min-height:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 38%,#fff 0,#fbf5ff 72%,#f1e5fb 100%)!important;border:1px solid #e5d4f2;box-shadow:inset 0 0 0 10px #fff,inset 0 0 0 11px #dfc9ef,0 16px 45px #46236918}
+.cover-ornament{width:76px;height:76px;display:grid;place-items:center;border:1px solid #c6a6df;border-radius:50%;color:#8c5db2;font-size:34px;margin-bottom:30px}
+.book-cover-page>small{font:700 9px "DM Sans",sans-serif;letter-spacing:2.6px;color:#a184bb}
+.book-cover-page h2{border:0!important;margin:22px 0 15px!important;padding:0!important;font:600 clamp(28px,5vw,42px) "Noto Sans Tamil",sans-serif!important;color:#51277a!important}
+.cover-rule{width:72px;height:2px;background:linear-gradient(90deg,transparent,#b28bd2,transparent)}
+.book-cover-page>p{font:12px "Noto Sans Tamil",sans-serif;color:#9582a6;margin-top:20px}
+#testamentPicker[hidden],#bookBrowser[hidden],#readingView[hidden]{display:none!important}
+@media(max-width:760px){.testament-picker{gap:12px}.testament-card{min-height:235px;padding:25px 18px}.testament-card strong{font-size:24px}.testament-card small{font-size:10px}.book-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.book-tile{min-height:104px;padding:14px 12px}.book-tile strong{font-size:13px}.browser-heading>.back-to-testaments{position:static;display:block;margin:0 0 16px}.browser-heading h2{font-size:21px}#flipbook .book-cover-page{min-height:500px}}
+@media(max-width:430px){.testament-picker{grid-template-columns:1fr}.testament-card{min-height:205px;padding:25px}.testament-card strong{font-size:27px}.book-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.book-tile{min-height:100px}.reading-topline .back-to-testaments{padding:9px 12px}}
+@media(prefers-reduced-motion:reduce){.testament-card,.book-tile,.back-to-testaments{transition:none}}
