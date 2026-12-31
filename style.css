@@ -69,3 +69,16 @@ button{font:inherit}
 .daily-copy blockquote[lang="ta"]{font-family:"Noto Sans Tamil",sans-serif;line-height:2}
 .daily-copy blockquote[lang="ta"]:not([hidden]){margin-top:10px}
 @media(max-width:760px){.daily-language{gap:6px}.daily-language button{padding:8px 11px;font-size:10px}}
+
+
+/* Purple visual identity */
+.hero-art{background:linear-gradient(180deg,#d8c4f2 0%,#f0dff4 62%,#b69bd5 100%)}
+.hill-back{background:#9c83bc}.hill-front{background:#68438f}
+.cross-silhouette{color:#55326f}
+.daily-card{background:linear-gradient(115deg,#eee2fb,#f8f2ff);border-color:#e2d3f2}
+.daily-card blockquote{color:#63428a}
+.daily-mark{color:#a77be8}
+.gold-button{background:linear-gradient(135deg,#54258a,#7542ad);border-color:#54258a;box-shadow:0 8px 22px rgba(84,37,138,.18)}
+.gold-button:hover{background:linear-gradient(135deg,#65329c,#8957c1)}
+.daily-language button.active{background:#54258a;border-color:#54258a}
+.site-footer{background:#eee5fa}
