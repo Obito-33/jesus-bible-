@@ -16,7 +16,7 @@ async function fetchBook(meta){
   let data=null, firstError=null;
   // Fast path: fetch only the selected book.
   try{
-   const response=await fetch("./data/books/"+id+".json?v=20261231i",{cache:"no-store",headers:{Accept:"application/json"}});
+   const response=await fetch("./data/books/"+id+".json?v=20261231i",{cache:"default",headers:{Accept:"application/json"}});
    if(!response.ok)throw Error("HTTP "+response.status);
    data=await response.json();
    if(!data||!Array.isArray(data.chapters))throw Error("Invalid per-book JSON");
@@ -24,7 +24,7 @@ async function fetchBook(meta){
   // Reliable fallback: read the original TAM2008 master file if split files
   // are missing from a Pages cache/deployment.
   if(!data){
-   const response=await fetch("./data/tam2008.json?v=20261231i",{cache:"no-store",headers:{Accept:"application/json"}});
+   const response=await fetch("./data/tam2008.json?v=20261231i",{cache:"default",headers:{Accept:"application/json"}});
    if(!response.ok)throw Error("தரவு கிடைக்கவில்லை (HTTP "+response.status+").");
    const master=await response.json();
    data=master&&master.books&&master.books[id];
