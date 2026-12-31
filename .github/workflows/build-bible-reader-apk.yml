@@ -1,0 +1,53 @@
+name: Build Still With Jesus Bible APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'book.html'
+      - 'book.css'
+      - 'book.js'
+      - 'data/tam2008.json'
+      - 'index.html'
+      - 'android-app/**'
+      - '.github/workflows/build-bible-reader-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Prepare offline Bible reader assets
+        run: |
+          mkdir -p android-app/app/src/main/assets/data
+          cp book.html book.css book.js index.html android-app/app/src/main/assets/
+          cp data/tam2008.json android-app/app/src/main/assets/data/
+          curl -L --fail --silent --show-error             https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js             -o android-app/app/src/main/assets/page-flip.browser.min.js
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        working-directory: android-app
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: cp android-app/app/build/outputs/apk/debug/app-debug.apk Still-With-Jesus-Bible.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Still-With-Jesus-Bible-APK
+          path: Still-With-Jesus-Bible.apk
+          retention-days: 90
