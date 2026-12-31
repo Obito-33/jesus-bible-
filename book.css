@@ -68,3 +68,15 @@ footer{background:#eee5fa;border-top-color:#e2d4f1}footer span:first-child,foote
 @media(max-width:700px){.book-main{padding:25px 10px 40px}.topbar{height:66px}.reader-card{padding:12px;border-radius:16px}.bible-toolbar{grid-template-columns:1fr 1fr;gap:10px}.bible-toolbar label{font-size:11px}.bible-toolbar select,.bible-toolbar input{min-height:45px;padding:10px;font-size:12px}.reader-stage{min-height:410px;padding:14px 4px}.bible-page{padding:22px 17px 32px!important}.bible-verse{font-size:11px;line-height:1.95;margin-bottom:7px}.reader-controls{padding-top:16px}.control-button{height:42px;min-width:44px}}
 @media(max-width:390px){.bible-toolbar{grid-template-columns:1fr}.intro h1{font-size:42px}.reader-stage{min-height:380px}}
 @media(prefers-reduced-motion:reduce){.control-button,.bible-toolbar select,.bible-toolbar input{transition:none}}
+
+
+/* Stable, dependency-free Bible reader page layout */
+#flipbook.ready{display:block;width:100%;max-width:620px;margin:0 auto}
+#flipbook .bible-page{position:relative;width:100%;min-height:600px;margin:0 auto;padding:clamp(22px,4vw,42px)!important;border:1px solid #eadcf8;border-radius:14px;background:#fffaff!important;box-shadow:0 16px 45px rgba(70,38,105,.12);overflow:visible!important}
+#flipbook .bible-page h2{font-family:"Noto Sans Tamil",sans-serif;line-height:1.8}
+#flipbook .bible-verse{font-family:"Noto Sans Tamil",sans-serif;overflow-wrap:anywhere}
+.bible-toolbar select:disabled{opacity:1;color:#3e2a52;background:#fff;cursor:pointer}
+.bible-toolbar select,.bible-toolbar input{cursor:pointer}
+.book-status{min-height:64px}
+@media(max-width:700px){#flipbook .bible-page{min-height:500px;padding:22px 18px 38px!important;border-radius:10px}#flipbook .bible-verse{font-size:12px;line-height:2.05}}
+@media(max-width:390px){#flipbook .bible-page{min-height:460px;padding:18px 14px 36px!important}#flipbook .bible-verse{font-size:11px;line-height:1.95}}
