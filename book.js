@@ -40,5 +40,24 @@ $("nextPage").addEventListener("click",()=>{if(pageIndex<pageItems.length-1){pag
 $("searchInput").addEventListener("keydown",e=>{if(e.key!=="Enter")return;const q=e.target.value.trim().toLocaleLowerCase();if(!q||!bible)return;for(const b of books){const d=dataFor(b[0]);if(!d)continue;for(let i=0;i<d.chapters.length;i++){const verses=d.chapters[i]||[];const found=verses.find(v=>String(v.text??v).toLocaleLowerCase().includes(q)||String(v.verse??v.number??"")===q);if(found){mode.value="chapter";testament.value=b[3];fillBooks(b[3]);book.value=b[0];fillChapters(b);chapter.value=String(i+1);$("chapterField").hidden=false;chapter.disabled=false;safeOpen();return;}}}status("வசனம் கிடைக்கவில்லை","வேறு சொல் அல்லது வசன எண்ணை முயற்சிக்கவும்.");});
 window.addEventListener("keydown",e=>{if(["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))return;if(e.key==="ArrowRight")$("nextPage").click();if(e.key==="ArrowLeft")$("prevPage").click();});
 fillBooks("all");mode.disabled=false;mode.value="book";testament.disabled=false;book.disabled=false;chapter.disabled=true;$("chapterField").hidden=true;$("searchInput").disabled=false;showEmpty();status("வேதாகமத் தரவு ஏற்றப்படுகிறது…","66 புத்தகங்களின் தமிழ் உரை ஏற்றப்படுகிறது. புத்தகத்தை இப்போதே தேர்ந்தெடுக்கலாம்.");
-fetch("./data/tam2008.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status+" — data/tam2008.json");return r.json();}).then(data=>{if(!data.books||Object.keys(data.books).length!==66)throw Error("66 புத்தகங்கள் முழுமையாக இல்லை.");bible=data;status("வேதாகமம் தயாராக உள்ளது","66 புத்தகங்களும் ஏற்றப்பட்டன. புத்தகத்தைத் தேர்ந்தெடுக்கவும்.");if(book.value)safeOpen();}).catch(e=>{status("வேதாகமத் தரவை ஏற்ற முடியவில்லை",e.message+" · இணைய இணைப்பைச் சரிபார்த்து மீண்டும் திறக்கவும்.");});
+async function loadBible(){
+ status("வேதாகமம் ஏற்றப்படுகிறது…","முதல் முறை மட்டும் உரை பதிவிறக்கப்படுகிறது. அடுத்த முறை browser cache-லிருந்து வேகமாகத் திறக்கும்.");
+ try{
+  const response=await fetch("./data/tam2008.json",{cache:"default",priority:"high"});
+  if(!response.ok)throw Error("HTTP "+response.status+" — data/tam2008.json");
+  let data;
+  if(response.body&&response.body.getReader){
+   const reader=response.body.getReader(),chunks=[];let loaded=0;const total=Number(response.headers.get("content-length"))||0;
+   while(true){const part=await reader.read();if(part.done)break;chunks.push(part.value);loaded+=part.value.length;if(total)status("வேதாகமம் ஏற்றப்படுகிறது…",Math.round(loaded/total*100)+"% · பதிவிறக்கம்");}
+   const size=chunks.reduce((n,c)=>n+c.length,0),bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+   data=JSON.parse(new TextDecoder("utf-8").decode(bytes));
+  }else data=await response.json();
+  if(!data.books||Object.keys(data.books).length!==66)throw Error("66 புத்தகங்கள் முழுமையாக இல்லை.");
+  bible=data;status("வேதாகமம் தயாராக உள்ளது","66 புத்தகங்களும் ஏற்றப்பட்டன. புத்தகத்தைத் தேர்ந்தெடுக்கவும்.");if(book.value)safeOpen();
+ }catch(e){
+  status("வேதாகமத் தரவை ஏற்ற முடியவில்லை",e.message+" · இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.");
+  const retry=document.createElement("button");retry.type="button";retry.textContent="மீண்டும் ஏற்று";retry.className="control-button primary";retry.addEventListener("click",loadBible);$("status").append(retry);
+ }
+}
+loadBible();
 })();
