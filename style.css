@@ -1,4 +1,4 @@
-:root{--cream:#f4efe3;--paper:#fffdf7;--green:#294a39;--green2:#496b50;--gold:#b58c49;--ink:#26372d;--muted:#778075;--line:#e6ddca;--shadow:0 24px 70px rgba(47,57,42,.12)}
+:root{--cream:#f5f0ff;--paper:#fffaff;--green:#54258a;--green2:#713bb0;--gold:#a77be8;--ink:#2c2040;--muted:#786b89;--line:#e8dcf5;--shadow:0 22px 65px rgba(75,42,116,.13)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--cream);color:var(--ink);font-family:"DM Sans","Noto Sans Tamil",sans-serif}
