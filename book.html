@@ -7,28 +7,36 @@
 <title>முழு வேதாகமம் | Still With Jesus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="book.css?v=20261231d">
-<script src="book.js?v=20261231e" defer></script>
+<link rel="stylesheet" href="book.css?v=20261231f">
+<script src="book.js?v=20261231f" defer></script>
 </head>
 <body>
 <header class="topbar"><a class="brand" href="index.html"><span class="brand-cross">✝</span><span><strong>Still With Jesus</strong><small>DIGITAL BIBLE LIBRARY</small></span></a><a class="back-link" href="index.html">← Daily Verse</a></header>
 <main class="book-main">
 <section class="intro"><span class="eyebrow">TAMIL EASY READING VERSION · TAM2008</span><h1>பரிசுத்த <em>வேதாகமம்</em></h1><p>ஆதியாகமம் முதல் வெளிப்படுத்தின விசேஷம் வரை முழு வேதாகமத்தையும் வாசியுங்கள்.</p></section>
 <section class="reader-card" aria-label="Tamil Bible reader">
-<div class="bible-toolbar">
-<label>எப்படி வாசிக்க விரும்புகிறீர்கள்?<select id="modeSelect" disabled><option value="">முறையைத் தேர்ந்தெடுக்கவும்</option><option value="all">66 புத்தகங்கள் · புத்தகத் தேர்வு</option><option value="book">முழு புத்தகம்</option><option value="chapter">குறிப்பிட்ட அதிகாரம்</option></select></label>
-<label>ஏற்பாடு<select id="testamentSelect"><option value="all">அனைத்து புத்தகங்களும்</option><option value="old">பழைய ஏற்பாடு</option><option value="new">புதிய ஏற்பாடு</option></select></label>
-<label>புத்தகம்<select id="bookSelect" disabled><option value="">66 புத்தகங்களில் ஒன்றைத் தேர்ந்தெடுக்கவும்</option></select></label>
-<label id="chapterField">அதிகாரம்<select id="chapterSelect" disabled><option value="">அதிகாரம்</option></select></label>
-<label class="search-label">வசனம் தேடுங்கள்<input id="searchInput" type="search" placeholder="சொல் அல்லது வசன எண் (உதா: 5)" disabled></label>
-</div>
-<div class="book-status" id="status" role="status"><strong>வேதாகமத்தைத் திறக்கிறோம்…</strong><span>முழு TAM2008 உரை ஏற்றப்படுகிறது.</span></div>
-<div class="reader-stage" id="readerStage">
-<div class="empty-state" id="emptyState"><div class="empty-book"><span>✝</span><b>பரிசுத்த<br>வேதாகமம்</b><small>TAMIL EASY READING</small></div><h2>வாசிப்பு முறையைத் தேர்ந்தெடுக்கவும்</h2><p>முழு வேதாகமத்தின் 66 புத்தகங்களையும் தேர்ந்தெடுத்து, ஒவ்வொரு அதிகாரத்தையும் பக்கங்களாக வாசிக்கலாம்.</p></div>
-<div id="flipbook" class="flipbook" aria-label="வேதாகமப் பக்கங்கள்"></div>
-</div>
-<div class="reader-controls" id="readerControls" hidden><button id="prevPage" class="control-button" type="button" aria-label="முந்தைய பக்கம்">←</button><span class="page-counter"><span id="currentPage">1</span><i>/</i><span id="totalPages">1</span></span><button id="nextPage" class="control-button primary" type="button" aria-label="அடுத்த பக்கம்">→</button></div>
-<p class="turn-hint" id="turnHint" hidden>பக்கத்தின் ஓரத்தை இழுக்கவும் அல்லது அம்புக்குறிகளை அழுத்தவும் · Keyboard: ← →</p>
+  <div class="testament-picker" id="testamentPicker">
+    <button class="testament-card old-testament" type="button" data-testament="old">
+      <span class="testament-symbol">✦</span><span class="testament-kicker">OLD TESTAMENT</span><strong>பழைய ஏற்பாடு</strong><small>39 புத்தகங்கள் · ஆதியாகமம் முதல் மல்கியா வரை</small><span class="testament-cta">புத்தகங்களைப் பார்க்க <b>→</b></span>
+    </button>
+    <button class="testament-card new-testament" type="button" data-testament="new">
+      <span class="testament-symbol">✝</span><span class="testament-kicker">NEW TESTAMENT</span><strong>புதிய ஏற்பாடு</strong><small>27 புத்தகங்கள் · மத்தேயு முதல் வெளிப்படுத்தின விசேஷம் வரை</small><span class="testament-cta">புத்தகங்களைப் பார்க்க <b>→</b></span>
+    </button>
+  </div>
+  <div class="book-browser" id="bookBrowser" hidden>
+    <div class="browser-heading"><button id="backToTestaments" class="back-to-testaments" type="button">← ஏற்பாடுகள்</button><span id="testamentLabel"></span><h2 id="bookListTitle">புத்தகத்தைத் தேர்ந்தெடுக்கவும்</h2><p>வாசிக்க விரும்பும் புத்தகத்தைத் தொடுங்கள். முழுப் புத்தகமும் திறக்கும்.</p></div>
+    <div class="book-grid" id="bookGrid"></div>
+  </div>
+  <div class="reading-view" id="readingView" hidden>
+    <div class="reading-topline"><button id="backToBooks" type="button" class="back-to-testaments">← புத்தகங்கள்</button><span id="readingTestament"></span></div>
+    <div class="book-status" id="status" role="status"><strong>வேதாகமத்தைத் திறக்கிறோம்…</strong><span>முழு TAM2008 உரை ஏற்றப்படுகிறது.</span></div>
+    <div class="reader-stage" id="readerStage">
+      <div class="empty-state" id="emptyState"><div class="empty-book"><span>✝</span><b>பரிசுத்த<br>வேதாகமம்</b><small>TAMIL EASY READING</small></div><h2>புத்தகம் திறக்கப்படுகிறது…</h2></div>
+      <div id="flipbook" class="flipbook" aria-label="வேதாகமப் பக்கங்கள்"></div>
+    </div>
+    <div class="reader-controls" id="readerControls" hidden><button id="prevPage" class="control-button" type="button" aria-label="முந்தைய பக்கம்">←</button><span class="page-counter"><span id="currentPage">1</span><i>/</i><span id="totalPages">1</span></span><button id="nextPage" class="control-button primary" type="button" aria-label="அடுத்த பக்கம்">→</button></div>
+    <p class="turn-hint" id="turnHint" hidden>பக்கங்களை வாசிக்க அம்புக்குறிகளை அழுத்தவும் · Keyboard: ← →</p>
+  </div>
 </section>
 <p class="license-note"><strong>Tamil Easy Reading Bible (TAM2008) - Copyright © World Bible Translation Center. Used by permission.</strong><br>இந்த உள்ளடக்கம் இலவச, வணிக நோக்கமற்ற வேதாகம வாசிப்பு மற்றும் கல்விப் பயன்பாட்டிற்காக மட்டுமே. வேதாகம உரையை விற்கவோ கட்டணம் வசூலிக்கவோ அல்லது WBTC-யின் முன் எழுத்துப்பூர்வ அனுமதியின்றி மாற்றவோ கூடாது.</p>
 </main>
